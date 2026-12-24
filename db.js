@@ -12,8 +12,8 @@ if(DB.test){
  DB.write=async(ops,a)=>{for(const o of ops){const t=data[o.c];if(o.put)t[o.id]=structuredClone(o.put);else{t[o.id]=t[o.id]||{};o.set.forEach(([p,v])=>setIn(t[o.id],p,v===undefined?v:structuredClone(v)))}}if(a)audit.unshift({...a,by:DB.email,at:Date.now()});audit=audit.slice(0,2000);save();hook()};
  DB.audit=async()=>audit;DB.signOut=()=>{};DB.wipe=()=>{try{localStorage.removeItem(KEY)}catch(e){}location.reload()};return}
 firebase.initializeApp(window.FIREBASE_CONFIG);const au=firebase.auth(),fs=firebase.firestore(),FV=firebase.firestore.FieldValue;let subs=[],got=new Set(),seen='';
-const stop=()=>{subs.forEach(f=>f());subs=[];got.clear();seen='';C.forEach(c=>data[c]={});DB.me=null;DB.ready=false};
-const err=e=>fail(e&&e.code==='permission-denied'?'The database refused this. Your role may have changed; reload the page.':'Database: '+(e&&e.message||e));
+const stop=()=>{subs.forEach(f=>f());subs=[];got.clear();seen='';C.forEach(c=>data[c]={});DB.me=null;DB.ready=false;DB.err=false};
+const err=e=>{DB.err=!DB.ready;hook();fail(e&&e.code==='permission-denied'?'The database refused this. Your role may have changed; reload the page.':'Database: '+(e&&e.message||e))};
 const need=n=>{if(!DB.ready&&n.every(k=>got.has(k)))DB.ready=true};
 function listen(u){const key=JSON.stringify([u.role,u.all,u.programs]);if(key===seen)return;seen=key;subs.slice(1).forEach(f=>f());subs=subs.slice(0,1);got.clear();DB.ready=false;['programs','forecast','actuals','settings'].forEach(c=>data[c]={});
  const wide=u.role==='admin'||u.all,want=['settings'];const done=k=>{got.add(k);need(want);hook()};
@@ -22,7 +22,7 @@ function listen(u){const key=JSON.stringify([u.role,u.all,u.programs]);if(key===
   else (u.programs||[]).forEach(id=>{want.push(c+id);subs.push(fs.collection(c).doc(id).onSnapshot(s=>{if(s.exists)data[c][id]=s.data();else delete data[c][id];done(c+id)},err))})}
  if(u.role==='admin'){want.push('users');subs.push(fs.collection('users').onSnapshot(q=>{data.users={};q.forEach(d=>data.users[d.id]=d.data());done('users')},err))}}
 DB.start=(h,f)=>{hook=h;fail=f;au.onAuthStateChanged(async u=>{stop();DB.email=u&&u.email?u.email.toLowerCase():null;DB.state=u?'checking':'out';hook();if(!u)return;
- subs.push(fs.collection('users').doc(DB.email).onSnapshot(s=>{if(!s.exists||!s.data().active){DB.me=null;DB.state='none';hook();return}DB.me=s.data();if(DB.me.role!=='admin')data.users={[DB.email]:DB.me};DB.state='in';listen(DB.me);hook()},()=>{DB.state='none';hook()}))})};
+ subs.push(fs.collection('users').doc(DB.email).onSnapshot({includeMetadataChanges:true},s=>{if(s.metadata.hasPendingWrites)return;/* wait for the server: until it has this person, it refuses the rest */if(!s.exists||!s.data().active){DB.me=null;DB.state='none';hook();return}DB.me=s.data();if(DB.me.role!=='admin')data.users={[DB.email]:DB.me};DB.state='in';listen(DB.me);hook()},()=>{DB.state='none';hook()}))})};
 DB.signIn=()=>au.signInWithPopup(new firebase.auth.GoogleAuthProvider().setCustomParameters({prompt:'select_account'})).catch(e=>fail('Sign-in: '+e.message));DB.signOut=()=>au.signOut();
 /* first person only: the rules refuse this once meta/setup exists */
 DB.setup=async name=>{const b=fs.batch();b.set(fs.doc('users/'+DB.email),{name,role:'admin',all:true,programs:[],active:true});b.set(fs.doc('meta/setup'),{by:DB.email,at:FV.serverTimestamp()});await b.commit()};
