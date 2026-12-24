@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>CXL Lemur Budget</title>
+<style>
+:root{--bg:#f4f7f5;--card:#fff;--ink:#14211c;--mut:#566660;--line:#d8e2dd;--g:#0f5f4b;--gbg:#e3f1ec;--amb:#8a4b00;--ambg:#fff0d6;--red:#b3261e;--act:#eef2f0}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+h1{font-size:25px;line-height:1.2;margin:0}h2{font-size:17px;margin:0 0 4px}p{margin:0 0 10px;max-width:80ch}.mut{color:var(--mut)}.sm{font-size:13px}.red{color:var(--red)}
+button,select,input,textarea{font:inherit;color:inherit;background:#fff;border:1px solid #b9c8c1;border-radius:8px;min-height:38px;padding:5px 12px}button{cursor:pointer;font-weight:600}button.p{background:var(--g);color:#fff;border-color:var(--g)}button:disabled{opacity:.5;cursor:default}button.x{min-height:30px;padding:2px 9px;font-size:13px}
+:focus-visible{outline:3px solid #d98a1f;outline-offset:1px}
+header{background:var(--g);color:#fff;display:flex;gap:10px 18px;align-items:center;flex-wrap:wrap;padding:11px 20px}header b{font-size:19px}header .r{margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}header button,header select{background:#0b4a3a;color:#fff;border-color:#3d8a75}
+.note{background:var(--ambg);color:var(--amb);padding:7px 20px;font-size:13px;font-weight:600}
+.app{display:grid;grid-template-columns:190px minmax(0,1fr);min-height:80vh}nav{padding:14px 10px;border-right:1px solid var(--line)}nav a{display:block;color:var(--ink);text-decoration:none;padding:9px 12px;border-radius:8px;font-weight:500;white-space:nowrap}nav a.on{background:var(--gbg);color:var(--g);font-weight:700}
+main{padding:18px 20px 50px;display:grid;gap:16px;align-content:start}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:15px}.warn{border-color:#e2b566;background:#fffaf0}
+.row{display:flex;gap:8px 10px;flex-wrap:wrap;align-items:center}.sp{justify-content:space-between}.k{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 20px}.k div{border-top:2px solid var(--g);padding-top:5px}.k strong{display:block;font-size:21px;font-variant-numeric:tabular-nums}
+.scroll{overflow:scroll;max-height:66vh;scrollbar-width:auto;scrollbar-color:#8fa69c #e6ece9}.scroll::-webkit-scrollbar{width:12px;height:12px}.scroll::-webkit-scrollbar-thumb{background:#8fa69c;border-radius:6px;border:2px solid #e6ece9}.scroll::-webkit-scrollbar-track{background:#e6ece9}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}th,td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th{position:sticky;top:0;background:#fff;color:var(--mut);font-weight:600;z-index:2}
+.l{text-align:left}td.name,th.name{text-align:left;position:sticky;left:0;background:#fff;z-index:1;white-space:normal;min-width:170px;max-width:260px}th.name{z-index:3}.wr{white-space:normal;min-width:200px;text-align:left}tr.t td{font-weight:700;border-top:1px solid var(--ink)}td.a,th.a{background:var(--act)}td input.c{width:94px;min-height:30px;padding:2px 6px;text-align:right;border-radius:5px;font-size:13px}
+a{color:var(--g);font-weight:600}.tag{display:inline-block;border-radius:20px;padding:2px 10px;font-size:13px;font-weight:600;background:var(--gbg);color:var(--g)}.tag.w{background:var(--ambg);color:var(--amb)}
+.seg{display:flex;flex-wrap:wrap;gap:4px}.seg button{border-radius:20px;padding:4px 14px}.seg button.on{background:var(--g);color:#fff;border-color:var(--g)}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.f label{display:grid;gap:3px;font-weight:600;font-size:13.5px;align-content:start}.f label input,.f label select{font-weight:400;width:100%}.ck label{display:inline-flex;gap:6px;align-items:center;margin:0 14px 6px 0;font-weight:500}.ck input{min-height:auto}
+.bars{display:flex;gap:3px;height:170px;overflow:hidden}.bars div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;text-align:center;font-size:11.5px;color:var(--mut)}.bars span{white-space:nowrap;overflow:visible;font-size:11px}.bars i{display:block;background:#8dbfae;border-radius:3px 3px 0 0}.bars .cl i{background:var(--g)}
+footer{padding:14px 20px;color:var(--mut);font-size:13px;border-top:1px solid var(--line)}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#14211c;color:#fff;padding:10px 16px;border-radius:8px;font-weight:600;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}#toast.on{opacity:1}
+.gate{max-width:460px;margin:10vh auto;text-align:center}
+@media(max-width:820px){.app{display:block}nav{display:flex;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:8px}nav a{flex:none}main{padding:14px 12px 40px}td.name,th.name{min-width:115px;max-width:130px}header .r{margin-left:0}}
+</style></head><body><div id="root"></div><div id="toast" role="status"></div>
+<script src="config.js"></script><script>/* libraries from jsDelivr, version and content pinned */
+const J='https://cdn.jsdelivr.net/npm/',lib=(u,h)=>document.write('<script src="'+J+u+'" integrity="sha384-'+h+'" crossorigin="anonymous"><\/script>');
+lib('xlsx@0.18.5/dist/xlsx.full.min.js','vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw');
+if(window.FIREBASE_CONFIG)[['app','+qAK62g9QN3/svEPVxD7iHwif8nebCQV1sf/iTpd2MAi6+M44jT/dtvLhVKmWuwg'],['auth','K+SxO5bp1Ly6lZn4IFTEJfX5qYj0HF1mKtpUWL7YolF8aUpkBaOIiYnzqd8CGtcT'],['firestore','1D+psA9+eBh0sZb1dZzMtrc8jF+cpBwReO4zJHZjsV8DapiJu8UfYWk9i47mMDeo']].forEach(([f,h])=>lib('firebase@13.5.1/firebase-'+f+'-compat.js',h));</script>
+<script src="engine.js"></script><script src="db.js"></script><script src="app.js"></script></body></html>
