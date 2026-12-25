@@ -36,12 +36,12 @@ const mode=list=>{const m=$('main');if(!m||!fit.w||getComputedStyle(m).overflowY
  T.forEach(s=>s.parentElement.classList.add('fit'));T.filter(s=>s.firstElementChild.offsetWidth>s.clientWidth+1).forEach(s=>s.parentElement.classList.remove('fit'))};
 /* The first column is always frozen (style sheet). When its names repeat down the sheet, as in a report that names the
    program in the first column and the line in the second, the second column is frozen too, if the two together take
-   less than half of the visible width. */
+   no more than six tenths of the visible width. */
 const freeze=t=>{t.querySelectorAll('.fz').forEach(c=>{c.classList.remove('fz');c.style.left=''});const sc=t.parentElement,m=$('main');
  if(!m||!sc||!sc.matches('.pg>.card:not(.fit)>.scroll,.rl>div>.card:not(.fit)>.scroll')||getComputedStyle(m).overflowY==='visible')return;
  const H=heads(t)[0];if(!H)return;const hc=cols(H),h0=hc[0]&&hc[0][0],h1=hc[1]&&hc[1][0];if(!h0||!h1||!h0.classList.contains('name')||(h0.colSpan||1)>1||(h1.colSpan||1)>1)return;
  const seen=new Set;let n=0,nt=0,yt=0;for(const r of t.rows){if(r===H||r.classList.contains('head'))continue;const a=cellAt(r,0),b=cellAt(r,1);if(!a||!b)continue;const x=txt(a);if(x){n++;seen.add(x)}if(txt(b)){nt++;if(b.classList.contains('l')||b.classList.contains('wr'))yt++}if(n>=400)break}
- if(n<4||seen.size>n*.7||!(/\b(l|wr)\b/.test(h1.className)||nt&&yt/nt>=.8))return;const left=h0.offsetWidth;if(left+h1.offsetWidth>m.clientWidth*.5)return;
+ if(n<4||seen.size>n*.7||!(/\b(l|wr)\b/.test(h1.className)||nt&&yt/nt>=.8))return;const left=h0.offsetWidth;if(left+h1.offsetWidth>m.clientWidth*.6)return;
  for(const r of t.rows){const c=cellAt(r,1);if(c){c.classList.add('fz');c.style.left=left+'px'}}};
 /* A report grid can hold several tables one under the other. A frozen header row is let go once the last row that
    has figures under its columns has passed it, so it never stands over notes or over a table with other columns. */
@@ -80,10 +80,11 @@ doc.addEventListener('click',e=>{if(e.target.classList&&e.target.classList.conta
 const reset=()=>{W={};keep();all()};
 
 /* ---- back to the top ---- */
-const ub=$('up'),calm=()=>root.matchMedia&&root.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ub=$('up');
 function up(){if(!ub)return;const m=$('main');ub.classList.toggle('on',(m?m.scrollTop:0)+(root.scrollY||0)>300)}
 doc.addEventListener('scroll',()=>{up();if(!rq)rq=requestAnimationFrame(rel)},{capture:true,passive:true});
-if(ub)ub.addEventListener('click',()=>{const m=$('main'),b=calm()?'auto':'smooth';if(m)m.scrollTo({top:0,behavior:b});root.scrollTo({top:0,behavior:b});if(m)m.focus({preventScroll:true})});
+/* straight to the top, with no glide: a long report took two seconds to glide back */
+if(ub)ub.addEventListener('click',()=>{const m=$('main');if(m)m.scrollTop=0;root.scrollTo(0,root.scrollX||0);if(m)m.focus({preventScroll:true});up()});
 
 /* ---- moving between the boxes of a table with the keyboard ---- */
 const box=c=>c&&c.querySelector('input.c:not([disabled]):not([readonly])');
