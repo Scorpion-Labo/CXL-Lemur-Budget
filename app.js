@@ -1,6 +1,6 @@
 /* CXL Lemur Budget: screens. Developed by Sorphoan Ear, CXL Finance. */
 {
-const VER='v0.5.1',E=Engine,D=DB.data,$=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"'`]/g,c=>'&#'+c.charCodeAt(0)+';');
+const VER='v0.5.2',E=Engine,D=DB.data,$=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"'`]/g,c=>'&#'+c.charCodeAt(0)+';');
 const n=x=>{x=Math.round(x||0)||0;return x<0?'('+(-x).toLocaleString('en-US')+')':x.toLocaleString('en-US')},d=x=>`<span class="${Math.round(x)<0?'red':''}">${n(x)}</span>`,n2=x=>(x<0?'-':'')+Math.abs(x).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}),nd=x=>x&&Math.abs(x)<1?n2(x):n(x),sum=a=>a.reduce((x,y)=>x+y,0),lab=m=>m?E.label(m):'–';
 const S={pid:null,tab:'dash',range:'open',as:'',imp:null,log:null,arch:false};
 const ROLES={user:'Project user',admin:'Admin',developer:'Developer'},PR={lead:'Project Manager / Team Lead',support:'Budget Support',report:'Report User'};
