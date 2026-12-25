@@ -36,10 +36,12 @@ const mode=list=>{const m=$('main');if(!m||!fit.w||getComputedStyle(m).overflowY
  T.forEach(s=>s.parentElement.classList.add('fit'));T.filter(s=>s.firstElementChild.offsetWidth>s.clientWidth+1).forEach(s=>s.parentElement.classList.remove('fit'))};
 /* The first column is always frozen (style sheet). When its names repeat down the sheet, as in a report that names the
    program in the first column and the line in the second, the second column is frozen too, if the two together take
-   no more than six tenths of the visible width. */
+   no more than six tenths of the visible width. A sheet can also name the column to freeze (data-fz on its heading):
+   it scrolls with the sheet until it reaches the first column, and stays there. */
 const freeze=t=>{t.querySelectorAll('.fz').forEach(c=>{c.classList.remove('fz');c.style.left=''});const sc=t.parentElement,m=$('main');
  if(!m||!sc||!sc.matches('.pg>.card:not(.fit)>.scroll,.rl>div>.card:not(.fit)>.scroll')||getComputedStyle(m).overflowY==='visible')return;
  const H=heads(t)[0];if(!H)return;const hc=cols(H),h0=hc[0]&&hc[0][0],h1=hc[1]&&hc[1][0];if(!h0||!h1||!h0.classList.contains('name')||(h0.colSpan||1)>1||(h1.colSpan||1)>1)return;
+ const ask=hc.find(([c,k])=>k>0&&c.dataset.fz!==undefined&&(c.colSpan||1)===1);if(ask){const left=h0.offsetWidth;if(left+ask[0].offsetWidth>m.clientWidth*.6)return;for(const r of t.rows){const c=cellAt(r,ask[1]);if(c){c.classList.add('fz');c.style.left=left+'px'}}return}
  const seen=new Set;let n=0,nt=0,yt=0;for(const r of t.rows){if(r===H||r.classList.contains('head'))continue;const a=cellAt(r,0),b=cellAt(r,1);if(!a||!b)continue;const x=txt(a);if(x){n++;seen.add(x)}if(txt(b)){nt++;if(b.classList.contains('l')||b.classList.contains('wr'))yt++}if(n>=400)break}
  if(n<4||seen.size>n*.7||!(/\b(l|wr)\b/.test(h1.className)||nt&&yt/nt>=.8))return;const left=h0.offsetWidth;if(left+h1.offsetWidth>m.clientWidth*.6)return;
  for(const r of t.rows){const c=cellAt(r,1);if(c){c.classList.add('fz');c.style.left=left+'px'}}};
@@ -97,14 +99,14 @@ doc.addEventListener('keydown',e=>{const t=e.target;if(!t.matches||!t.matches('i
 /* a box reached with the keyboard must not hide under the frozen header row or the frozen first column */
 doc.addEventListener('focusin',e=>{const t=e.target,m=$('main');if(!m||!t.closest||!m.contains(t)||t===m)return;const td=t.closest('td');if(!td||getComputedStyle(m).overflowY==='visible')return;const tb=td.closest('table'),r=t.getBoundingClientRect(),mr=m.getBoundingClientRect();
  let top=mr.top;heads(tb).forEach(h=>{const c=h.cells[0];if(c&&getComputedStyle(c).position==='sticky'){const q=c.getBoundingClientRect();if(q.top<=mr.top+parseFloat(c.style.top||0)+1&&q.bottom<=r.bottom)top=Math.max(top,q.bottom)}});if(r.top<top)m.scrollTop-=top-r.top+6;
- const f=td.parentElement.cells[0];if(f&&f!==td&&getComputedStyle(f).position==='sticky'){const q=f.getBoundingClientRect();if(r.left<q.right)m.scrollLeft-=q.right-r.left+6}});
+ const f=td.parentElement.cells[0];if(f&&f!==td&&getComputedStyle(f).position==='sticky'){const q=f.getBoundingClientRect(),z=td.parentElement.querySelector('.fz');let edge=q.right;if(z&&z!==td){const zr=z.getBoundingClientRect();if(zr.left<q.right+2&&zr.right>edge&&zr.right<r.right)edge=zr.right}if(r.left<edge)m.scrollLeft-=edge-r.left+6}});
 
 /* ---- paste from Excel ---- */
 const num=v=>{const s=String(v).replace(/[$\s]/g,'');return s==='-'||s==='–'||s==='—'?0:root.App.E.num(v)};
 const grid=s=>{const L=String(s).replace(/\r\n?/g,'\n').split('\n');while(L.length>1&&L[L.length-1].trim()==='')L.pop();return L.map(l=>l.split('\t'))};
 const same=(a,b)=>Object.keys(a).length===Object.keys(b).length&&Object.keys(a).every(k=>a[k]===b[k]);
 const live=ds=>[...doc.querySelectorAll('input.c')].find(x=>same(x.dataset,ds));
-const held=q=>{const x=num(q.defaultValue);return x==null?0:x},sleep=ms=>new Promise(r=>setTimeout(r,ms)),cut=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
+const held=q=>{const x=num(q.defaultValue);return x==null?0:x},near=(a,b)=>Math.abs(a-b)<.0051,sleep=ms=>new Promise(r=>setTimeout(r,ms)),cut=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
 let busy=false;
 const one=(t,s)=>{const App=root.App,x=num(s.trim());if(x==null){App.say('The copied text is not a number: '+cut(s.trim(),30));return}if(App.guard())return;t.value=String(x);t.dispatchEvent(new Event('change',{bubbles:true}));if(t.isConnected&&t.value===String(x)){t.defaultValue=t.value;t.select()}};
 const block=async(t,G)=>{const App=root.App;if(busy)return App.say('A paste is still running');if(App.guard())return;const td=t.closest('td'),tb=td.closest('table'),k0=pos(td),N=tb._n||[],R=[];for(let r=td.parentElement;r;r=r.nextElementSibling)if(r.querySelector('input.c'))R.push(r);
@@ -117,9 +119,9 @@ const block=async(t,G)=>{const App=root.App;if(busy)return App.say('A paste is s
  busy=true;let ok=0,eq=0,no=0,stop=false,late=false;if(doc.activeElement&&doc.activeElement.blur)doc.activeElement.blur();await sleep(0);
  const online=()=>!(typeof navigator!=='undefined'&&navigator.onLine===false),going=()=>typeof DB!=='undefined'&&DB.pend>0;
  try{const step=plan.some(p=>p.ds.na!==undefined)?1:8;for(let i=0;i<plan.length&&!stop;i+=step){const ch=plan.slice(i,i+step);
-   ch.forEach(p=>{const q=live(p.ds);if(!q){p.r='no';return}if(held(q)===p.x){p.r='eq';return}q.value=String(p.x);q.dispatchEvent(new Event('change',{bubbles:true}));p.r='sent'});
+   ch.forEach(p=>{const q=live(p.ds);if(!q){p.r='no';return}if(near(held(q),p.x)){p.r='eq';return}q.value=String(p.x);q.dispatchEvent(new Event('change',{bubbles:true}));p.r='sent'});
    /* first the screen must show every number, then the server must have answered: a refused save puts the old number back */
-   const shown=p=>{const q=live(p.ds);return !!q&&held(q)===p.x};let t0=Date.now();while(ch.some(p=>p.r==='sent'&&!shown(p))&&Date.now()-t0<8000)await sleep(25);
+   const shown=p=>{const q=live(p.ds);return !!q&&near(held(q),p.x)};let t0=Date.now();while(ch.some(p=>p.r==='sent'&&!shown(p))&&Date.now()-t0<8000)await sleep(25);
    if(online()){t0=Date.now();while(going()&&Date.now()-t0<15000)await sleep(25);if(going())late=true;else await sleep(40)}else late=true;
    ch.forEach(p=>{if(p.r==='sent')p.r=shown(p)?'ok':'no';p.r==='ok'?ok++:p.r==='eq'?eq++:no++});if(ch.some(p=>p.r!=='eq')&&!ch.some(p=>p.r==='ok'))stop=true;else if(i+step<plan.length)App.say('Pasting… '+Math.min(i+step,plan.length)+' of '+plan.length,60000)}}
  finally{busy=false}

@@ -33,6 +33,13 @@ td:has(>input.c){padding:3px 4px}td input.c{width:92px;min-height:28px;padding:2
    A chosen width never hides part of a number: text wraps, and a column of numbers stops at the width its numbers need */
 .rz{position:absolute;top:0;right:0;width:9px;height:100%;cursor:col-resize;z-index:4;touch-action:none}.rz:hover,.rz.on{background:linear-gradient(to left,var(--g) 3px,transparent 3px)}.rzing,.rzing *{cursor:col-resize!important;user-select:none!important}
 .cut{width:var(--cw)!important;min-width:var(--cw)!important}th.cut,tr.head>td.cut,td.name.cut,td.l.cut,td.wr.cut{max-width:var(--cw)!important;white-space:normal;overflow-wrap:anywhere}
+/* Revenue tab: headings that sort, small pickers in cells, Remaining in colour, totals on top, a total after each year */
+th button.so{all:unset;cursor:pointer;font-weight:700}th button.so:hover{text-decoration:underline}th button.so:focus-visible{outline:3px solid #d98a1f;outline-offset:1px}th button.so.up::after{content:' \25B2';font-size:9px}th button.so.dn::after{content:' \25BC';font-size:9px}
+td:has(>select.sc){padding:3px 4px}td select.sc{min-height:28px;padding:2px 4px;font-size:13px;border-radius:3px;border-color:#c5d1cb}td input.c.rt{width:64px}
+td.rem{font-weight:700}td.rem.pos{background:#dff3e4!important;color:#0b5a2a}td.rem.neg{background:#fde7e5!important;color:var(--red)}td.rem.z{color:var(--mut);font-weight:400}
+td.yt{background:#f1f5f3;font-weight:600}th.yt{background:#d3ded8}
+tr.tt td,tr.tt td.name{font-weight:700;background:#f3f7f5}tr.tt.end td{border-bottom:1px solid var(--ink)}tr.tt.mut td{font-weight:400;color:var(--mut)}tr.off td{color:var(--mut)}
+.f.flt{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 12px}.ckl{display:inline-flex;gap:6px;align-items:center;font-weight:500}.ckl input{min-height:auto}
 a{color:var(--g);font-weight:600}.tag{display:inline-block;border-radius:20px;padding:2px 10px;font-size:13px;font-weight:600;background:var(--gbg);color:var(--g)}.tag.w{background:var(--ambg);color:var(--amb)}
 .seg{display:flex;flex-wrap:wrap;gap:4px}.seg button{border-radius:20px;padding:4px 14px}.seg button.on{background:var(--g);color:#fff;border-color:var(--g)}
 .f{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.f label{display:grid;gap:3px;font-weight:600;font-size:13.5px;align-content:start}.f label input,.f label select{font-weight:400;width:100%}.ck label{display:inline-flex;gap:6px;align-items:center;margin:0 14px 6px 0;font-weight:500}.ck input{min-height:auto}
@@ -51,5 +58,5 @@ td.name,th.name{min-width:115px;max-width:150px}header .r{margin-left:0}footer,.
 @media print{html,body{height:auto}body{overflow:visible}#root{height:auto;display:block;overflow:visible}.app,.app.shut{display:block}main{overflow:visible}
 .pg{width:auto;min-width:0;padding:0}.pg>*,.pg>.card>*,.rl>div>*,.rl>div>.card>*,.bg .span{position:static!important;max-width:none!important}th,td.name,th.name,td.fz,th.fz,.bg tr.head td{position:static!important}.pg .card{width:auto!important;min-width:0!important}.pg .scroll{width:auto!important;min-width:0!important;max-width:none!important;overflow:visible!important;border:0}#up,.rz{display:none!important}}
 </style></head><body><div id="root"></div><div id="toast" role="status"></div><button id="up" type="button" aria-label="Back to the top of the page" title="Back to the top of the page">&#8593; Top</button>
-<script src="config.js?v=0.5.4"></script><script src="boot.js?v=0.5.4"></script>
-<script src="engine.js?v=0.5.4"></script><script src="db.js?v=0.5.4"></script><script src="app.js?v=0.5.4"></script><script src="cash.js?v=0.5.4"></script><script src="reports.js?v=0.5.4"></script><script src="board.js?v=0.5.4"></script><script src="sheet.js?v=0.5.4"></script></body></html>
+<script src="config.js?v=0.5.5"></script><script src="boot.js?v=0.5.5"></script>
+<script src="engine.js?v=0.5.5"></script><script src="db.js?v=0.5.5"></script><script src="app.js?v=0.5.5"></script><script src="cash.js?v=0.5.5"></script><script src="reports.js?v=0.5.5"></script><script src="board.js?v=0.5.5"></script><script src="sheet.js?v=0.5.5"></script></body></html>
