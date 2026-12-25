@@ -1,6 +1,6 @@
 /* CXL Lemur Budget: screens. Developed by Sorphoan Ear, CXL Finance. */
 {
-const VER='v0.4.3',E=Engine,D=DB.data,$=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"'`]/g,c=>'&#'+c.charCodeAt(0)+';');
+const VER='v0.4.4',E=Engine,D=DB.data,$=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"'`]/g,c=>'&#'+c.charCodeAt(0)+';');
 const n=x=>{x=Math.round(x||0)||0;return x<0?'('+(-x).toLocaleString('en-US')+')':x.toLocaleString('en-US')},d=x=>`<span class="${Math.round(x)<0?'red':''}">${n(x)}</span>`,n2=x=>(x<0?'-':'')+Math.abs(x).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}),nd=x=>x&&Math.abs(x)<1?n2(x):n(x),sum=a=>a.reduce((x,y)=>x+y,0),lab=m=>m?E.label(m):'–';
 const S={pid:null,tab:'dash',range:'open',as:'',imp:null,log:null,arch:false};
 const ROLES={user:'Project user',admin:'Admin',developer:'Developer'},PR={lead:'Project Manager / Team Lead',support:'Budget Support',report:'Report User'};
@@ -106,6 +106,6 @@ document.addEventListener('focusout',e=>{const i=e.target;if(i.matches&&i.matche
 document.addEventListener('click',e=>{if(!e.target.closest('[data-a],[data-tab]'))return;document.querySelectorAll(MB).forEach(i=>{if(i!==document.activeElement&&i._raw!==undefined)i.value=i._raw});setTimeout(mshow,0)},true);
 document.addEventListener('focusout',()=>setTimeout(()=>{if(dirty)draw()},0));
 document.addEventListener('keydown',e=>{const t=e.target;if(e.key==='Enter'&&t.matches&&t.matches('input.c')){e.preventDefault();const tr=t.closest('tr'),i=t.closest('td').cellIndex;let r=tr.nextElementSibling;while(r&&!(r.cells[i]&&r.cells[i].querySelector('input')))r=r.nextElementSibling;const q=r&&r.cells[i].querySelector('input');q?q.focus():t.blur()}});
-addEventListener('hashchange',()=>{draw.force=true;if(location.hash!=='#data')S.res=null;if(location.hash!=='#log')S.log=null;S.ae=null;S.pe=null;S.eu=null;draw()});
+addEventListener('hashchange',()=>{draw.force=true;if(location.hash!=='#data')S.res=null;if(location.hash!=='#log')S.log=null;S.ae=null;S.pe=null;S.eu=null;S.iv=null;draw()});
 window.App={payLn,C,real,dev,rol,PR,ROLES,VER,V,T,A,S,D,E,n,d,n2,nd,sum,lab,esc,tbl,opt,say,wr,adm,me,sees,canF,draw,gm,nm,bars,dl,today,ask,P,guard,FREE};
 }
