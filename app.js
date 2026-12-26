@@ -1,6 +1,6 @@
 /* CXL Lemur Budget: screens. Developed by Sorphoan Ear, CXL Finance. */
 {
-const VER='v0.5.5',E=Engine,D=DB.data,$=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"'`]/g,c=>'&#'+c.charCodeAt(0)+';');
+const VER='v0.5.6',E=Engine,D=DB.data,$=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"'`]/g,c=>'&#'+c.charCodeAt(0)+';');
 const n=x=>{if(typeof x==='number'&&isNaN(x))return '?';x=Math.round(x||0)||0;return x<0?'('+(-x).toLocaleString('en-US')+')':x.toLocaleString('en-US')},d=x=>`<span class="${Math.round(x)<0?'red':''}">${n(x)}</span>`,n2=x=>(x<0?'-':'')+Math.abs(x).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}),nd=x=>x&&Math.abs(x)<1?n2(x):n(x),sum=a=>a.reduce((x,y)=>x+y,0),lab=m=>m?E.label(m):'–';
 const S={pid:null,tab:'dash',range:'open',as:'',imp:null,log:null,arch:false};
 const ROLES={user:'Project user',admin:'Admin',developer:'Developer'},PR={lead:'Project Manager / Team Lead',support:'Budget Support',report:'Report User'};
@@ -132,7 +132,7 @@ document.addEventListener('change',async e=>{const t=e.target,a=t.dataset,re=()=
  if(a.cf){await wr([{c:'cash',id:'model',set:[[['acc',a.cf],t.value||undefined]]}],'Cash Flow line '+a.cf,'',cfm()[a.cf]||'none',t.value||'none');return}
 }catch(x){console.error(x);re()}});
 /* money boxes show whole dollars with commas; the exact amount is kept in _raw and comes back when the box is opened or saved */
-const MB='input[inputmode=decimal]:not([data-al]):not([data-f=pr]):not([data-f=gf]):not(#a_gf):not(#a_pr):not(#f_ohRate)',mf=v=>{const x=E.num(v);return x==null?v:(Math.round(x)||0).toLocaleString('en-US')},mshow=()=>document.querySelectorAll(MB).forEach(i=>{if(i===document.activeElement)return;if(i._raw===undefined)i._raw=i.value;i.value=mf(i._raw)});
+const MB='input[inputmode=decimal]:not([data-al]):not([data-f=pr]):not([data-f=gf]):not([data-f=pb]):not(#a_gf):not(#a_pr):not(#a_pb):not(#f_ohRate)',mf=v=>{const x=E.num(v);return x==null?v:(Math.round(x)||0).toLocaleString('en-US')},mshow=()=>document.querySelectorAll(MB).forEach(i=>{if(i===document.activeElement)return;if(i._raw===undefined)i._raw=i.value;i.value=mf(i._raw)});
 new MutationObserver(mshow).observe($('root'),{childList:true,subtree:true});
 document.addEventListener('focusin',e=>{const i=e.target;if(i.matches&&i.matches(MB)){if(i._raw===undefined)i._raw=i.value;if(i.value!==i._raw)i.value=i._raw;i.select()}});
 document.addEventListener('focusout',e=>{const i=e.target;if(i.matches&&i.matches(MB)){i._raw=i.value;i.value=mf(i._raw)}});

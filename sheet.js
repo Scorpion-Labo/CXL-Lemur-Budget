@@ -1,4 +1,4 @@
-/* CXL Lemur Budget: how tables behave on screen. Column widths by dragging, frozen header rows, the Top button,
+/* CXL Lemur Budget: how tables behave on screen. Column widths by dragging, frozen header rows and columns, the Top button,
    moving between cells with the keyboard, and pasting a block copied from Excel. No figures are kept in this file.
    Developed by Sorphoan Ear, CXL Finance. */
 (function(root){
@@ -7,6 +7,14 @@ const MON=/^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)( \d{1,2}-\d{1,2},)
 /* widths chosen by this person, kept in this browser only: {screen and table: {column label: pixels}} */
 let W={};try{const j=JSON.parse(localStorage.getItem(LS)||'{}');if(j&&typeof j==='object'&&!Array.isArray(j))W=j}catch(e){}
 const keep=()=>{try{localStorage.setItem(LS,JSON.stringify(W))}catch(e){}};
+/* A table can let each person choose its columns (data-fzk on the table and on its Columns box): the ones that stay in view,
+   and the order of those that can be moved. Kept in this browser only: {table: {fz: [column names], ord: [column names]}} */
+const LC='cxlb.cols.1';let PF={};try{const j=JSON.parse(localStorage.getItem(LC)||'{}');if(j&&typeof j==='object'&&!Array.isArray(j))PF=j}catch(e){}
+const keepP=()=>{try{localStorage.setItem(LC,JSON.stringify(PF))}catch(e){}},own=k=>Object.prototype.hasOwnProperty.call(PF,k)&&PF[k]&&typeof PF[k]==='object'?PF[k]:null;
+const frozen=k=>{const o=own(k);return o&&Array.isArray(o.fz)?o.fz.filter(x=>typeof x==='string'):null};
+/* the order this person chose, for the columns the table has today: a column they have not placed yet goes after the one before it in the usual order */
+const order=(k,def)=>{const o=own(k),a=o&&Array.isArray(o.ord)?o.ord.filter((x,i,q)=>def.includes(x)&&q.indexOf(x)===i):[];def.forEach((x,i)=>{if(!a.includes(x))a.splice(i?a.indexOf(def[i-1])+1:0,0,x)});return a};
+const setOrder=(k,a)=>{PF[k]={...(own(k)||{}),ord:a.filter(x=>typeof x==='string')};keepP()},resetCols=k=>{delete PF[k];keepP()};
 const txt=c=>c.textContent.replace(/\s+/g,' ').trim();
 /* the name of a row or column as a person reads it: without the buttons, marks and boxes that sit in the cell */
 const label=c=>{const k=c.cloneNode(true);k.querySelectorAll('button,select,input,.tag,.rz').forEach(x=>x.remove());return txt(k)};
@@ -38,9 +46,16 @@ const mode=list=>{const m=$('main');if(!m||!fit.w||getComputedStyle(m).overflowY
    program in the first column and the line in the second, the second column is frozen too, if the two together take
    no more than six tenths of the visible width. A sheet can also name the column to freeze (data-fz on its heading):
    it scrolls with the sheet until it reaches the first column, and stays there. */
-const freeze=t=>{t.querySelectorAll('.fz').forEach(c=>{c.classList.remove('fz');c.style.left=''});const sc=t.parentElement,m=$('main');
- if(!m||!sc||!sc.matches('.pg>.card:not(.fit)>.scroll,.rl>div>.card:not(.fit)>.scroll')||getComputedStyle(m).overflowY==='visible')return;
+const note=t=>{const k=t.dataset.fzk;if(k===undefined)return;doc.querySelectorAll('details.fzm .fzo').forEach(p=>{const b=p.closest('[data-fzk]');if(!b||b.dataset.fzk!==k)return;const o=t._fzo||[];p.hidden=!o.length;p.textContent=o.length?'There is no room to freeze '+o.join(', ')+'. Untick a column, or make one narrower.':''})};
+const freeze=t=>{t.querySelectorAll('.fz').forEach(c=>{c.classList.remove('fz');c.style.left=''});t.classList.remove('nf0');t._fzo=null;const sc=t.parentElement,m=$('main');
+ if(!m||!sc||!sc.matches('.pg>.card:not(.fit)>.scroll,.rl>div>.card:not(.fit)>.scroll')||getComputedStyle(m).overflowY==='visible')return note(t);
  const H=heads(t)[0];if(!H)return;const hc=cols(H),h0=hc[0]&&hc[0][0],h1=hc[1]&&hc[1][0];if(!h0||!h1||!h0.classList.contains('name')||(h0.colSpan||1)>1||(h1.colSpan||1)>1)return;
+ /* the columns this person ticked: each stays where the ones ticked before it end, as long as they take no more than six tenths of the visible width together */
+ const pick=t.dataset.fzk!==undefined?frozen(t.dataset.fzk):null;
+ if(pick){const lim=m.clientWidth*.6,out=[];let left=0;if(pick.includes(txt(h0)))left=h0.offsetWidth;else t.classList.add('nf0');
+  for(const [c,k] of hc){if(!k||(c.colSpan||1)>1||!pick.includes(txt(c)))continue;const w=c.offsetWidth;if(left+w>lim){out.push(txt(c));continue}for(const r of t.rows){const x=cellAt(r,k);if(x){x.classList.add('fz');x.style.left=left+'px'}}left+=w}
+  t._fzo=out;return note(t)}
+ note(t);
  const ask=hc.find(([c,k])=>k>0&&c.dataset.fz!==undefined&&(c.colSpan||1)===1);if(ask){const left=h0.offsetWidth;if(left+ask[0].offsetWidth>m.clientWidth*.6)return;for(const r of t.rows){const c=cellAt(r,ask[1]);if(c){c.classList.add('fz');c.style.left=left+'px'}}return}
  const seen=new Set;let n=0,nt=0,yt=0;for(const r of t.rows){if(r===H||r.classList.contains('head'))continue;const a=cellAt(r,0),b=cellAt(r,1);if(!a||!b)continue;const x=txt(a);if(x){n++;seen.add(x)}if(txt(b)){nt++;if(b.classList.contains('l')||b.classList.contains('wr'))yt++}if(n>=400)break}
  if(n<4||seen.size>n*.7||!(/\b(l|wr)\b/.test(h1.className)||nt&&yt/nt>=.8))return;const left=h0.offsetWidth;if(left+h1.offsetWidth>m.clientWidth*.6)return;
@@ -99,7 +114,8 @@ doc.addEventListener('keydown',e=>{const t=e.target;if(!t.matches||!t.matches('i
 /* a box reached with the keyboard must not hide under the frozen header row or the frozen first column */
 doc.addEventListener('focusin',e=>{const t=e.target,m=$('main');if(!m||!t.closest||!m.contains(t)||t===m)return;const td=t.closest('td');if(!td||getComputedStyle(m).overflowY==='visible')return;const tb=td.closest('table'),r=t.getBoundingClientRect(),mr=m.getBoundingClientRect();
  let top=mr.top;heads(tb).forEach(h=>{const c=h.cells[0];if(c&&getComputedStyle(c).position==='sticky'){const q=c.getBoundingClientRect();if(q.top<=mr.top+parseFloat(c.style.top||0)+1&&q.bottom<=r.bottom)top=Math.max(top,q.bottom)}});if(r.top<top)m.scrollTop-=top-r.top+6;
- const f=td.parentElement.cells[0];if(f&&f!==td&&getComputedStyle(f).position==='sticky'){const q=f.getBoundingClientRect(),z=td.parentElement.querySelector('.fz');let edge=q.right;if(z&&z!==td){const zr=z.getBoundingClientRect();if(zr.left<q.right+2&&zr.right>edge&&zr.right<r.right)edge=zr.right}if(r.left<edge)m.scrollLeft-=edge-r.left+6}});
+ /* the frozen columns before this cell end at a fixed place: the cell must start after it. A frozen cell is always in view */
+ const row=td.parentElement,port=mr.left+m.clientLeft,st=c=>(c===row.cells[0]||c.classList.contains('fz'))&&getComputedStyle(c).position==='sticky';if(st(td))return;let edge=port;for(const c of row.cells){if(c===td)break;if(st(c))edge=Math.max(edge,port+(parseFloat(c.style.left)||0)+c.offsetWidth)}if(r.left<edge)m.scrollLeft-=edge-r.left+6});
 
 /* ---- paste from Excel ---- */
 const num=v=>{const s=String(v).replace(/[$\s]/g,'');return s==='-'||s==='–'||s==='—'?0:root.App.E.num(v)};
@@ -128,6 +144,12 @@ const block=async(t,G)=>{const App=root.App;if(busy)return App.say('A paste is s
  const rest=plan.length-ok-eq-no,bad2=no+rest;App.say((ok?'Pasted '+ok+' number'+(ok>1?'s':''):'Nothing was changed')+(eq?'; '+eq+' already held the same number':'')+(bad2?'. '+bad2+' could not be saved: check '+(bad2>1?'them':'it'):'')+(ok&&late?'. Not saved on the server yet: keep this page open until the top bar says Saved':''),bad2||late?10000:4000);const q=live(plan[0].ds);if(q){q.focus();q.select()}};
 doc.addEventListener('paste',e=>{const t=e.target;if(!t.matches||!t.matches('input.c'))return;const s=e.clipboardData?e.clipboardData.getData('text'):'';if(!s||!s.trim())return;e.preventDefault();const G=grid(s);if(G.length===1&&G[0].length===1)one(t,G[0][0]);else block(t,G).catch(x=>{console.error(x);busy=false})});
 
-root.Sheet={fit,reset,widths:()=>W,grid,num,busy:()=>busy};
-if($('main'))fit();
+/* ---- the Columns box of a table: frozen columns are ticked here; the box closes on a click outside it and on Esc ---- */
+doc.addEventListener('change',e=>{const t=e.target;if(!t.dataset||t.dataset.fzc===undefined)return;const b=t.closest('[data-fzk]');if(!b)return;const k=b.dataset.fzk;PF[k]={...(own(k)||{}),fz:[...b.querySelectorAll('input[data-fzc]')].filter(x=>x.checked).map(x=>x.dataset.fzc)};keepP();const m=$('main');if(m)m.querySelectorAll('table').forEach(x=>{if(x.dataset.fzk===k)freeze(x)})});
+doc.addEventListener('click',e=>{if(!e.target.isConnected)return;doc.querySelectorAll('details.fzm[open]').forEach(d=>{if(!d.contains(e.target))d.open=false})});
+doc.addEventListener('keydown',e=>{if(e.key!=='Escape'||!e.target.closest)return;const d=e.target.closest('details.fzm[open]');if(!d)return;d.open=false;const q=d.querySelector('summary');if(q)q.focus();e.preventDefault()});
+
+root.Sheet={fit,reset,widths:()=>W,grid,num,busy:()=>busy,frozen,order,setOrder,resetCols};
+/* a page drawn before this file was read could not know the columns this person chose: it is drawn again */
+if($('main')){if(root.App&&root.App.draw&&Object.keys(PF).length&&doc.querySelector('table[data-fzk]')){root.App.draw.force=true;root.App.draw()}else fit()}
 })(typeof window==='undefined'?globalThis:window);
