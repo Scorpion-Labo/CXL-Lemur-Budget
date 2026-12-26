@@ -3,6 +3,8 @@
    Developed by Sorphoan Ear, CXL Finance. */
 (function(root){
 const doc=document,$=i=>doc.getElementById(i),LS='cxlb.colw.1',MIN=40,MAX=900;
+/* on a phone or a narrow window the page scrolls as a whole and the work area is not a frame of its own */
+const narrow=()=>{const m=$('main');return !!m&&getComputedStyle(m).overflowY==='visible'};
 const MON=/^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)( \d{1,2}-\d{1,2},)?[ -]\d{2,4}$/;
 /* widths chosen by this person, kept in this browser only: {screen and table: {column label: pixels}} */
 let W={};try{const j=JSON.parse(localStorage.getItem(LS)||'{}');if(j&&typeof j==='object'&&!Array.isArray(j))W=j}catch(e){}
@@ -46,24 +48,27 @@ const mode=list=>{const m=$('main');if(!m||!fit.w||getComputedStyle(m).overflowY
    program in the first column and the line in the second, the second column is frozen too, if the two together take
    no more than six tenths of the visible width. A sheet can also name the column to freeze (data-fz on its heading):
    it scrolls with the sheet until it reaches the first column, and stays there. */
-const note=t=>{const k=t.dataset.fzk;if(k===undefined)return;doc.querySelectorAll('details.fzm .fzo').forEach(p=>{const b=p.closest('[data-fzk]');if(!b||b.dataset.fzk!==k)return;const o=t._fzo||[];p.hidden=!o.length;p.textContent=o.length?'There is no room to freeze '+o.join(', ')+'. Untick a column, or make one narrower.':''})};
+const note=t=>{const k=t.dataset.fzk;if(k===undefined)return;const nar=narrow();doc.querySelectorAll('details.fzm .fzo').forEach(p=>{const b=p.closest('[data-fzk]');if(!b||b.dataset.fzk!==k)return;const o=t._fzo||[];p.hidden=!nar&&!o.length;p.textContent=nar?'On a phone or a narrow window only the first column stays in view.':o.length?'There is no room to freeze '+o.join(', ')+'. Untick a column, or make one narrower.':''})};
 /* A browser puts each frozen cell on the nearest screen pixel by itself. Two frozen neighbours, or a frozen cell and the edge of the work area, can then be
    one screen pixel apart, and a hairline of the figures passing underneath shows in between. It shows when the browser is zoomed or the screen is set to 125% or 150%.
    It was also seen at 100%, in the browser of the Claude desktop app, where the page has no way to tell. So this is always on (v0.5.9): a frozen column overlaps
    the one before it by 2px and draws the line between them itself, and two thin covers in index.html close the left and top edges of the work area. */
 const zm=()=>{doc.documentElement.classList.add('zm');return true};zm();
 const freeze=t=>{t.querySelectorAll('.fz').forEach(c=>{c.classList.remove('fz','fzl');c.style.left=''});t.classList.remove('nf0');t._fzo=null;const sc=t.parentElement,m=$('main'),OV=doc.documentElement.classList.contains('zm')?2:0;
- if(!m||!sc||!sc.matches('.pg>.card:not(.fit)>.scroll,.rl>div>.card:not(.fit)>.scroll')||getComputedStyle(m).overflowY==='visible')return note(t);
+ const nar=narrow();if(!m||!sc||!sc.matches(nar?'.pg .scroll':'.pg>.card:not(.fit)>.scroll,.rl>div>.card:not(.fit)>.scroll'))return note(t);
  const H=heads(t)[0];if(!H)return;const hc=cols(H),h0=hc[0]&&hc[0][0],h1=hc[1]&&hc[1][0];if(!h0||!h1||!h0.classList.contains('name')||(h0.colSpan||1)>1||(h1.colSpan||1)>1)return;
  /* the columns this person ticked: each stays where the ones ticked before it end, as long as they take no more than seven tenths of the visible width together, so that the months can still scroll */
  const pick=t.dataset.fzk!==undefined?frozen(t.dataset.fzk):null;
- if(pick){const lim=m.clientWidth*.7,out=[];let left=0,nb=0;if(pick.includes(txt(h0))){left=h0.offsetWidth;nb=1}else t.classList.add('nf0');
+ if(pick){if(nar)return note(t);const lim=m.clientWidth*.7,out=[];let left=0,nb=0;if(pick.includes(txt(h0))){left=h0.offsetWidth;nb=1}else t.classList.add('nf0');
   for(const [c,k] of hc){if(!k||(c.colSpan||1)>1||!pick.includes(txt(c)))continue;const w=c.offsetWidth;if(left+w>lim){out.push(txt(c));continue}const at=left-(nb?OV:0);for(const r of t.rows){const x=cellAt(r,k);if(x){x.classList.add('fz');if(nb&&OV)x.classList.add('fzl');x.style.left=at+'px'}}left=at+w;nb++}
   t._fzo=out;return note(t)}
  note(t);
- const ask=hc.find(([c,k])=>k>0&&c.dataset.fz!==undefined&&(c.colSpan||1)===1);if(ask){const left=h0.offsetWidth;if(left+ask[0].offsetWidth>m.clientWidth*.6)return;for(const r of t.rows){const c=cellAt(r,ask[1]);if(c){c.classList.add('fz');if(OV)c.classList.add('fzl');c.style.left=left-OV+'px'}}return}
+ const ask=!nar&&hc.find(([c,k])=>k>0&&c.dataset.fz!==undefined&&(c.colSpan||1)===1);if(ask){const left=h0.offsetWidth;if(left+ask[0].offsetWidth>m.clientWidth*.6)return;for(const r of t.rows){const c=cellAt(r,ask[1]);if(c){c.classList.add('fz');if(OV)c.classList.add('fzl');c.style.left=left-OV+'px'}}return}
  const seen=new Set;let n=0,nt=0,yt=0;for(const r of t.rows){if(r===H||r.classList.contains('head'))continue;const a=cellAt(r,0),b=cellAt(r,1);if(!a||!b)continue;const x=txt(a);if(x){n++;seen.add(x)}if(txt(b)){nt++;if(b.classList.contains('l')||b.classList.contains('wr'))yt++}if(n>=400)break}
- if(n<4||seen.size>n*.7||!(/\b(l|wr)\b/.test(h1.className)||nt&&yt/nt>=.8))return;const left=h0.offsetWidth;if(left+h1.offsetWidth>m.clientWidth*.6)return;
+ if(n<4||seen.size>n*.7||!(/\b(l|wr)\b/.test(h1.className)||nt&&yt/nt>=.8))return;
+ /* a narrow screen has room for one column in view: here the second, which names the row, and the first, which only repeats its group, scrolls away */
+ if(nar){t.classList.add('nf0');for(const r of t.rows){const c=cellAt(r,1);if(c){c.classList.add('fz');c.style.left='0px'}}return}
+ const left=h0.offsetWidth;if(left+h1.offsetWidth>m.clientWidth*.6)return;
  for(const r of t.rows){const c=cellAt(r,1);if(c){c.classList.add('fz');if(OV)c.classList.add('fzl');c.style.left=left-OV+'px'}}};
 /* A report grid can hold several tables one under the other. A frozen header row is let go once the last row that
    has figures under its columns has passed it, so it never stands over notes or over a table with other columns. */
@@ -73,13 +78,39 @@ const sect=t=>{t._sec=null;if(t.tHead)return;const H=heads(t);if(!H.length)retur
   for(let a=rows.indexOf(h)+1;a<rows.length;a++){const r=rows[a];if(r.classList.contains('head')){if(r.previousElementSibling&&r.previousElementSibling.classList.contains('head'))continue;break}let n=0;for(const [c,k] of cols(r))if((c.colSpan||1)===1&&hc.includes(k)&&txt(c))n++;if(n>=need)end=r}
   S.push({h,end})});t._sec=S};
 let rq=0;const rel=()=>{rq=0;const m=$('main');if(!m)return;const top=m.getBoundingClientRect().top;m.querySelectorAll('table').forEach(t=>{if(!t._sec)return;t._sec.forEach(s=>{const e=(s.ref||s).end,h=s.h;h.classList.toggle('free',!e||e.getBoundingClientRect().bottom<top+(parseFloat(h.cells[0]&&h.cells[0].style.top)||0)+h.offsetHeight-1)})})};
+/* ---- narrow screens: the page scrolls as a whole and a sheet shows in full, so its heading row leaves the screen with the top of the sheet.
+   While rows of the sheet are on screen and its heading is above the screen, a copy of the heading stays at the top of the screen. The copy is fixed:
+   it does not move while the page scrolls. It follows the sheet when the sheet is scrolled sideways, and its first cell stays in view like the first column.
+   Screen readers and the keyboard use the heading of the sheet itself. (v0.6.2) ---- */
+let fh=null,fq=0;
+const fhOff=()=>{if(fh){fh.el.remove();fh=null}};
+/* the heading rows that stand for the rows now at the top of the screen, and the last row they stand for: the thead of a table,
+   or in a report grid the heading rows of the table that is passing the top */
+const fhRows=(t,top)=>{if(t.tHead&&t.tHead.rows.length)return{rows:[...t.tHead.rows],end:t};const S=t._sec;if(!S)return null;let g=null;
+ for(const s of S){const q=s.ref||s;if(q.end&&q.h.getBoundingClientRect().top<top-1)g=q}
+ return g?{rows:S.filter(s=>(s.ref||s)===g).map(s=>s.h),end:g.end}:null};
+const fhMake=(sc,t,rows)=>{const n=Math.max(0,...[...t.rows].slice(0,80).map(r=>cols(r).reduce((a,[c])=>a+(c.colSpan||1),0))),ruler=[...t.rows].find(r=>r.cells.length===n&&[...r.cells].every(c=>(c.colSpan||1)===1));if(!ruler)return null;
+ const el=doc.createElement('div'),tb=doc.createElement('table'),cg=doc.createElement('colgroup'),bd=doc.createElement(t.tHead?'thead':'tbody');
+ el.id='fh';if(sc.parentElement.classList.contains('bg'))el.className='bg';el.setAttribute('aria-hidden','true');
+ /* the columns at the widths they are drawn with */
+ for(const c of ruler.cells){const k=doc.createElement('col');k.style.width=c.getBoundingClientRect().width+'px';cg.appendChild(k)}
+ tb.className=t.className;tb.style.cssText=t.style.cssText;tb.style.tableLayout='fixed';tb.style.width=t.getBoundingClientRect().width+'px';tb.style.minWidth='0';
+ rows.forEach(r=>{const k=r.cloneNode(true);k.classList.remove('free');k.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));k.querySelectorAll('.rz').forEach(x=>x.remove());k.querySelectorAll('button,a,input,select').forEach(x=>x.setAttribute('tabindex','-1'));bd.appendChild(k)});
+ tb.appendChild(cg);tb.appendChild(bd);el.appendChild(tb);doc.body.appendChild(el);return{el,t,sc,first:rows[0]}};
+const fhRun=()=>{fq=0;const m=$('main');if(!m||!narrow())return fhOff();let hit=null;
+ for(const sc of m.querySelectorAll('.scroll')){const t=sc.firstElementChild;if(!t||t.tagName!=='TABLE')continue;const r=sc.getBoundingClientRect();if(!r.width||r.top>=0||r.bottom<=40)continue;
+  const q=fhRows(t,0);if(!q||!q.rows.length)continue;const h=q.rows.reduce((a,x)=>a+x.offsetHeight,0);
+  if(q.rows[0].getBoundingClientRect().top<-1&&q.end.getBoundingClientRect().bottom>h+24){hit={sc,t,r,rows:q.rows};break}}
+ if(!hit)return fhOff();
+ if(!fh||fh.t!==hit.t||fh.first!==hit.rows[0]||!fh.t.isConnected){fhOff();fh=fhMake(hit.sc,hit.t,hit.rows);if(!fh)return}
+ const s=fh.el.style;s.left=hit.r.left+hit.sc.clientLeft+'px';s.width=hit.sc.clientWidth+'px';if(fh.el.scrollLeft!==hit.sc.scrollLeft)fh.el.scrollLeft=hit.sc.scrollLeft};
 /* called after every redraw of the page */
 const fit=()=>{zm();const m=$('main');if(!m)return up();const w=Math.max(280,m.clientWidth-40),h=m.clientHeight,e=doc.documentElement;if(w!==fit.w){fit.w=w;e.style.setProperty('--vw',w+'px')}if(h!==fit.h){fit.h=h;e.style.setProperty('--vh',h+'px')}
  m.querySelectorAll('table').forEach(setup);mode();m.querySelectorAll('table').forEach(freeze);
  /* on a narrow screen a sheet scrolls inside its own frame: the frame must then be reachable with the keyboard */
  if(getComputedStyle(m).overflowY==='visible')m.querySelectorAll('.scroll').forEach(x=>x.setAttribute('tabindex','0'));
- if(doc.activeElement===doc.body||!doc.activeElement)m.focus({preventScroll:true});rel();up()};
-let rs=0;addEventListener('resize',()=>{cancelAnimationFrame(rs);rs=requestAnimationFrame(()=>{const m=$('main');if(!m)return;const w=Math.max(280,m.clientWidth-40),h=m.clientHeight,e=doc.documentElement,z0=e.classList.contains('zm'),zc=zm()!==z0;if(h!==fit.h){fit.h=h;e.style.setProperty('--vh',h+'px')}if(w!==fit.w||zc){fit.w=w;e.style.setProperty('--vw',w+'px');mode();m.querySelectorAll('table').forEach(freeze)}})});
+ if(doc.activeElement===doc.body||!doc.activeElement)m.focus({preventScroll:true});rel();up();fhRun()};
+let rs=0;addEventListener('resize',()=>{cancelAnimationFrame(rs);rs=requestAnimationFrame(()=>{const m=$('main');if(!m)return;const w=Math.max(280,m.clientWidth-40),h=m.clientHeight,e=doc.documentElement,z0=e.classList.contains('zm'),zc=zm()!==z0;if(h!==fit.h){fit.h=h;e.style.setProperty('--vh',h+'px')}if(w!==fit.w||zc){fit.w=w;e.style.setProperty('--vw',w+'px');mode();m.querySelectorAll('table').forEach(freeze);fhOff()}fhRun()})});
 
 /* crossing between a wide and a narrow screen changes what scrolls: draw the page again */
 if(root.matchMedia){const mq=root.matchMedia('(max-width:820px)'),go=()=>{if(root.App&&$('main'))root.App.draw()};mq.addEventListener?mq.addEventListener('change',go):mq.addListener&&mq.addListener(go)}
@@ -104,7 +135,7 @@ const reset=()=>{W={};keep();all()};
 /* ---- back to the top ---- */
 const ub=$('up');
 function up(){if(!ub)return;const m=$('main');ub.classList.toggle('on',(m?m.scrollTop:0)+(root.scrollY||0)>300)}
-doc.addEventListener('scroll',()=>{up();if(!rq)rq=requestAnimationFrame(rel)},{capture:true,passive:true});
+doc.addEventListener('scroll',()=>{up();if(!rq)rq=requestAnimationFrame(rel);if(!fq)fq=requestAnimationFrame(fhRun)},{capture:true,passive:true});
 /* straight to the top, with no glide: a long report took two seconds to glide back */
 if(ub)ub.addEventListener('click',()=>{const m=$('main');if(m)m.scrollTop=0;root.scrollTo(0,root.scrollX||0);if(m)m.focus({preventScroll:true});up()});
 
