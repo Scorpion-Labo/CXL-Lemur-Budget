@@ -47,10 +47,11 @@ const mode=list=>{const m=$('main');if(!m||!fit.w||getComputedStyle(m).overflowY
    no more than six tenths of the visible width. A sheet can also name the column to freeze (data-fz on its heading):
    it scrolls with the sheet until it reaches the first column, and stays there. */
 const note=t=>{const k=t.dataset.fzk;if(k===undefined)return;doc.querySelectorAll('details.fzm .fzo').forEach(p=>{const b=p.closest('[data-fzk]');if(!b||b.dataset.fzk!==k)return;const o=t._fzo||[];p.hidden=!o.length;p.textContent=o.length?'There is no room to freeze '+o.join(', ')+'. Untick a column, or make one narrower.':''})};
-/* A browser zoomed to something other than 100%, or a screen set to 125% or 150%, puts each frozen cell on the nearest screen pixel by itself.
-   Two frozen neighbours, or a frozen cell and the edge of the work area, can then be one screen pixel apart, and a hairline of the figures passing underneath shows in between.
-   When the zoom is like that, a frozen column overlaps the one before it by 2px and draws the line between them itself, and two thin covers in index.html close the left and top edges of the work area. At 100% nothing changes. */
-const zm=()=>{const d=root.devicePixelRatio||1,z=Math.abs(d-Math.round(d))>.001;doc.documentElement.classList.toggle('zm',z);return z};
+/* A browser puts each frozen cell on the nearest screen pixel by itself. Two frozen neighbours, or a frozen cell and the edge of the work area, can then be
+   one screen pixel apart, and a hairline of the figures passing underneath shows in between. It shows when the browser is zoomed or the screen is set to 125% or 150%.
+   It was also seen at 100%, in the browser of the Claude desktop app, where the page has no way to tell. So this is always on (v0.5.9): a frozen column overlaps
+   the one before it by 2px and draws the line between them itself, and two thin covers in index.html close the left and top edges of the work area. */
+const zm=()=>{doc.documentElement.classList.add('zm');return true};zm();
 const freeze=t=>{t.querySelectorAll('.fz').forEach(c=>{c.classList.remove('fz','fzl');c.style.left=''});t.classList.remove('nf0');t._fzo=null;const sc=t.parentElement,m=$('main'),OV=doc.documentElement.classList.contains('zm')?2:0;
  if(!m||!sc||!sc.matches('.pg>.card:not(.fit)>.scroll,.rl>div>.card:not(.fit)>.scroll')||getComputedStyle(m).overflowY==='visible')return note(t);
  const H=heads(t)[0];if(!H)return;const hc=cols(H),h0=hc[0]&&hc[0][0],h1=hc[1]&&hc[1][0];if(!h0||!h1||!h0.classList.contains('name')||(h0.colSpan||1)>1||(h1.colSpan||1)>1)return;

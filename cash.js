@@ -33,9 +33,11 @@ function run(md,D,E,pay){const M=E.months(md.start,md.end),nA=M.filter(m=>m<=md.
  pots.forEach(P=>{let b=+(md.open0||{})[P.id]||(P.extra?+(D.programs[P.pid]||{}).opening||0:0);let owed=0;/* some programs pay the General Fund back once reimbursed */P.open=[];P.draw=[];P.close=[];P.tot=M.map((_,i)=>P.sal[i]+P.con[i]+P.exp[i]);M.forEach((_,i)=>{P.open[i]=b;const x=b+P.rec[i]-P.tot[i];P.draw[i]=x<0?-x:(md.repay||[]).includes(P.id)?-Math.min(x,owed):0;owed+=P.draw[i];b=P.close[i]=x+P.draw[i];['rec','sal','con','exp'].forEach(k=>T[k][i]+=P[k][i]);T.pot[i]+=b;T[P.id==='ops'?'ops':'draw'][i]+=P.draw[i]})});
  let c=+md.open||0,g=+md.gf0||0;T.open=[];T.close=[];T.gfo=[];T.gf=[];T.gfr=gfr;T.out=M.map((_,i)=>T.sal[i]+T.con[i]+T.exp[i]);M.forEach((_,i)=>{T.open[i]=c;c=T.close[i]=c+T.rec[i]+gfr[i]-T.out[i];T.gfo[i]=g;g=T.gf[i]=g+gfr[i]-T.draw[i]-T.ops[i]});
  return{M,nA,pots,T}}
-/* a rate in %, with two decimals; a rate that has more keeps them, so that what shows is what is stored */
-const pc2=g=>{const v=Math.round((+g||0)*1e5)/1e3,s=v.toFixed(2);return +s===v?s:String(v)};
-root.Cash={paid,run,payTotals,CL,POTS,share,kOf,pbOf,pc2,SCN,ICN,byr};
+/* a rate in %. pc2 is how it shows, everywhere and always with two decimals: a stored 11.835 shows as 11.84, the way a 0.00% format does in Excel.
+   pcx is the rate as it is stored, for the audit log. pch is the hint on a rate that holds more decimals than show. The app works with the stored rate */
+const pcx=g=>{const v=Math.round((+g||0)*1e5)/1e3,s=v.toFixed(2);return +s===v?s:String(v)},pc2=g=>(Math.round(Math.round((+g||0)*1e5)/10)/100).toFixed(2),
+ pch=g=>pcx(g)===pc2(g)?'':'Stored rate: '+pcx(g)+'%. It shows with two decimals. The app works with the stored rate.';
+root.Cash={paid,run,payTotals,CL,POTS,share,kOf,pbOf,pc2,pcx,pch,SCN,ICN,byr};
 if(!root.App)return;
 const {V,T,A,S,D,E,n,d,n2,nd,sum,lab,esc,tbl,opt,say,wr,adm,me,sees,canF,draw,gm,nm,bars,dl,today,ask,P,guard}=root.App;
 const md=()=>D.cash.model,py=()=>D.pay.roster,all=()=>adm(),go=()=>run(md(),D,E,me().pay?py():null);
@@ -74,7 +76,7 @@ V.awards=()=>{if(!all())return no;if(!md())return none;const m=md(),M=E.months(m
   'Status':{h:()=>th('st','Status','l'),l:1,r:r=>{const v=r.a.st;return v==null||v===''?'<span class="mut">Not set</span>':esc(v)}},
   'Probability, %':{h:()=>th('pb','Probability, %'),r:r=>r.a.st==='Probable'?`<input class="c rt" inputmode="decimal" ${idt(r)} data-f="pb" aria-label="${esc(r.a.n)}: probability in %" value="${esc(r.a.pb!=null&&r.a.pb!==''||r.pb<1?pc(r.pb):'')}" placeholder="100">`:'<span class="mut" title="A Committed award is counted in full">100</span>'},
   'In the cash flow':{h:()=>th('ac','In the cash flow','l'),l:1,r:r=>`${+r.a.pr>0?(+r.a.pr===1?'Active':'Counted at '+esc(+r.a.pr)):'Inactive'}${!r.k&&+r.a.pr>0?` <span class="tag w">not counted: ${m.scenario==='committed'?'probable':'0%'}</span>`:''}`,t:c=>c?'':K1.length+' counted',s:(w,K)=>K.length+' counted'},
-  'IC rate, %':{h:()=>th('gf','IC rate, %'),R:r=>r.a.pot==='gf'?'<td class="mut">–</td>':`<td><input class="c rt" inputmode="decimal" ${idt(r)} data-f="gf" aria-label="${esc(r.a.n)}: IC rate in %" value="${esc(pc2(r.a.gf))}"></td>`},
+  'IC rate, %':{h:()=>th('gf','IC rate, %'),R:r=>r.a.pot==='gf'?'<td class="mut">–</td>':`<td><input class="c rt" inputmode="decimal" ${idt(r)} data-f="gf" aria-label="${esc(r.a.n)}: IC rate in %" value="${esc(pc2(r.a.gf))}"${pch(r.a.gf)?` title="${esc(pch(r.a.gf))}"`:''}></td>`},
   'IC applied as':{h:()=>th('on','IC applied as','l'),l:1,R:r=>r.a.pot==='gf'?`<td class="l mut" title="${gfT}">All to General Fund</td>`:`<td class="l"><select class="sc" ${idt(r)} data-f="on" aria-label="${esc(r.a.n)}: how IC is applied">${opt(Object.entries(ICN),r.a.on==='d'?'d':'s')}</select></td>`},
   'IC / General Fund':{h:()=>th('ic','IC / General Fund'),r:r=>n(r.ic),t:(c,amt)=>c===1?n(amt):'',s:w=>n(w('ic'))},
   'Net to program':{h:()=>th('net','Net to program'),r:r=>n(r.net),t:(c,amt)=>c===2?n(amt):'',s:w=>n(w('net'))},
@@ -161,7 +163,7 @@ document.addEventListener('change',async e=>{const t=e.target,a=t.dataset,re=()=
  if(a.aw&&['on','gf','pb'].includes(a.f)){const r=md().awards[a.aw],set=v=>[{c:'cash',id:'model',set:[[['awards',a.aw,a.f],v]]}];if(!r)return re();
   if(a.f==='pb'){if(r.st!=='Probable')return re();const s=t.value.trim(),x=s===''?100:E.num(s);if(x==null||x<0||x>100){say('Enter the probability in %, from 0 to 100');t.value=t.defaultValue;return}const g=Math.round(x*1e3)/1e5,was=pbOf(r);if(g===was)return;await new Promise(q=>setTimeout(q));return await wr(set(g),'Award '+r.n+', probability','',pc(was)+'%',pc(g)+'%')}
   if(a.f==='on'){const v=t.value==='d'?'d':'s',w=r.on==='d'?'d':'s';if(v===w)return;await wr(set(v),'Award '+r.n+', IC applied as','',ICN[w],ICN[v]);return say('The cash by month stays the same. The net amounts were worked out again.',6000)}
-  const s=t.value.trim(),x=s===''?0:E.num(s);if(x==null||x<0||x>100){say('Enter the IC rate in %, from 0 to 100');t.value=t.defaultValue;return}const g=Math.round(x*1e3)/1e5;if(g===(+r.gf||0)){t.value=pc2(g);return}await new Promise(q=>setTimeout(q));await wr(set(g),'Award '+r.n+', IC rate','',pc2(r.gf)+'%',pc2(g)+'%');return say('The cash by month stays the same. The net amounts were worked out again.',6000)}
+  const s=t.value.trim(),x=s===''?0:E.num(s);if(x==null||x<0||x>100){say('Enter the IC rate in %, from 0 to 100');t.value=t.defaultValue;return}const g=Math.round(x*1e3)/1e5;/* the box left as it shows, or the stored rate typed in full: nothing to save, and the stored rate stays */if(g===(+r.gf||0)||s===pc2(r.gf)){t.value=pc2(r.gf);return}await new Promise(q=>setTimeout(q));await wr(set(g),'Award '+r.n+', IC rate','',pcx(r.gf)+'%',pcx(g)+'%');return say('The cash by month stays the same. The net amounts were worked out again.',6000)}
  if(a.sp!==undefined)return await wr([{c:'forecast',id:S.pid,set:[[['rows',a.sp,'p'],t.value]]}],'Paid by, '+D.forecast[S.pid].rows[a.sp].d,S.pid,D.forecast[S.pid].rows[a.sp].p,t.value);
  if(a.sr){const s=t.value.trim(),x=s===''?0:E.num(s),r=D.forecast[S.pid].rows[a.sr],was=r.m[a.m];if(x==null){say('Enter a number');t.value=was??'';return}if((+was||0)===x)return;await new Promise(q=>setTimeout(q));await wr([{c:'forecast',id:S.pid,set:[[['rows',a.sr,'m',a.m],x]]}],'Budget '+r.d+', '+ml(a.m),S.pid,was??0,x)}
  /* a month of an award: the box holds the net amount; the cash (net plus IC) is stored */
