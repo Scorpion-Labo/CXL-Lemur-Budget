@@ -214,7 +214,23 @@ th a{color:#fff}
  .colr .mv button{min-height:34px;min-width:40px}
  .ckl input,.ck input,header .cmpl input{width:20px;height:20px}
 }
+
+/* v0.6.3. Net assets and opening balances: a block that opens with a click, and the box of the opening cash while Edit is open */
+details.obf>summary{cursor:pointer;font-weight:700;font-size:17px;list-style:none;display:flex;align-items:center;gap:9px}
+details.obf>summary::-webkit-details-marker{display:none}
+details.obf>summary::before{content:'';flex:none;width:0;height:0;border-left:7px solid var(--g);border-top:5px solid transparent;border-bottom:5px solid transparent}
+details.obf[open]>summary::before{transform:rotate(90deg)}
+details.obf[open]>summary{margin-bottom:10px}
+h3.obh{font-size:15px;margin:0 0 6px}
+.obc{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-weight:600;margin:0 0 14px}
+.obc input.c{min-height:34px;font-size:15px}
+td select[data-cls]{min-height:30px;padding:2px 8px}
+.obm{max-width:760px}
+td.bx{padding:3px 4px}
+/* a phone: the three columns of the opening balances fit the screen */
+@media(max-width:520px){.obm th{white-space:normal}.obm th,.obm td{padding-left:6px;padding-right:6px}.obm td.name,.obm th.name{min-width:96px}}
+@media print{details.obf>summary::before{display:none}}
 </style></head><body><div id="root"></div><div id="toast" role="status"></div><button id="up" type="button" aria-label="Back to the top of the page" title="Back to the top of the page">&#8593; Top</button>
-<script src="config.js?v=0.6.2"></script><script src="boot.js?v=0.6.2"></script>
-<script src="engine.js?v=0.6.2"></script><script src="db.js?v=0.6.2"></script><script src="app.js?v=0.6.2"></script><script src="cash.js?v=0.6.2"></script>
-<script src="pay.js?v=0.6.2"></script><script src="reports.js?v=0.6.2"></script><script src="board.js?v=0.6.2"></script><script src="sheet.js?v=0.6.2"></script></body></html>
+<script src="config.js?v=0.6.3"></script><script src="boot.js?v=0.6.3"></script>
+<script src="engine.js?v=0.6.3"></script><script src="db.js?v=0.6.3"></script><script src="app.js?v=0.6.3"></script><script src="cash.js?v=0.6.3"></script>
+<script src="pay.js?v=0.6.3"></script><script src="reports.js?v=0.6.3"></script><script src="board.js?v=0.6.3"></script><script src="sheet.js?v=0.6.3"></script></body></html>
