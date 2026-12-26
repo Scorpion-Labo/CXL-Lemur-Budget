@@ -50,9 +50,9 @@ const note=t=>{const k=t.dataset.fzk;if(k===undefined)return;doc.querySelectorAl
 const freeze=t=>{t.querySelectorAll('.fz').forEach(c=>{c.classList.remove('fz');c.style.left=''});t.classList.remove('nf0');t._fzo=null;const sc=t.parentElement,m=$('main');
  if(!m||!sc||!sc.matches('.pg>.card:not(.fit)>.scroll,.rl>div>.card:not(.fit)>.scroll')||getComputedStyle(m).overflowY==='visible')return note(t);
  const H=heads(t)[0];if(!H)return;const hc=cols(H),h0=hc[0]&&hc[0][0],h1=hc[1]&&hc[1][0];if(!h0||!h1||!h0.classList.contains('name')||(h0.colSpan||1)>1||(h1.colSpan||1)>1)return;
- /* the columns this person ticked: each stays where the ones ticked before it end, as long as they take no more than six tenths of the visible width together */
+ /* the columns this person ticked: each stays where the ones ticked before it end, as long as they take no more than seven tenths of the visible width together, so that the months can still scroll */
  const pick=t.dataset.fzk!==undefined?frozen(t.dataset.fzk):null;
- if(pick){const lim=m.clientWidth*.6,out=[];let left=0;if(pick.includes(txt(h0)))left=h0.offsetWidth;else t.classList.add('nf0');
+ if(pick){const lim=m.clientWidth*.7,out=[];let left=0;if(pick.includes(txt(h0)))left=h0.offsetWidth;else t.classList.add('nf0');
   for(const [c,k] of hc){if(!k||(c.colSpan||1)>1||!pick.includes(txt(c)))continue;const w=c.offsetWidth;if(left+w>lim){out.push(txt(c));continue}for(const r of t.rows){const x=cellAt(r,k);if(x){x.classList.add('fz');x.style.left=left+'px'}}left+=w}
   t._fzo=out;return note(t)}
  note(t);
@@ -148,6 +148,9 @@ doc.addEventListener('paste',e=>{const t=e.target;if(!t.matches||!t.matches('inp
 doc.addEventListener('change',e=>{const t=e.target;if(!t.dataset||t.dataset.fzc===undefined)return;const b=t.closest('[data-fzk]');if(!b)return;const k=b.dataset.fzk;PF[k]={...(own(k)||{}),fz:[...b.querySelectorAll('input[data-fzc]')].filter(x=>x.checked).map(x=>x.dataset.fzc)};keepP();const m=$('main');if(m)m.querySelectorAll('table').forEach(x=>{if(x.dataset.fzk===k)freeze(x)})});
 doc.addEventListener('click',e=>{if(!e.target.isConnected)return;doc.querySelectorAll('details.fzm[open]').forEach(d=>{if(!d.contains(e.target))d.open=false})});
 doc.addEventListener('keydown',e=>{if(e.key!=='Escape'||!e.target.closest)return;const d=e.target.closest('details.fzm[open]');if(!d)return;d.open=false;const q=d.querySelector('summary');if(q)q.focus();e.preventDefault()});
+/* when the person opens the box low on the screen the work area moves up just enough to show all of it, and never so far that its button leaves the screen. Only on their own click: a redraw that keeps the box open moves nothing */
+let opn=0;doc.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('details.fzm>summary'))opn=Date.now()},true);
+doc.addEventListener('toggle',e=>{const d=e.target;if(!d||!d.matches||!d.matches('details.fzm')||!d.open||Date.now()-opn>1500)return;opn=0;const p=d.querySelector('.fzp'),m=$('main');if(!p||!m||getComputedStyle(p).position==='fixed'||getComputedStyle(m).overflowY==='visible')return;const r=p.getBoundingClientRect(),mr=m.getBoundingClientRect(),by=Math.min(r.bottom-mr.bottom+12,d.getBoundingClientRect().top-mr.top-8);if(by>0)m.scrollTop+=by},true);
 
 root.Sheet={fit,reset,widths:()=>W,grid,num,busy:()=>busy,frozen,order,setOrder,resetCols};
 /* a page drawn before this file was read could not know the columns this person chose: it is drawn again */
