@@ -47,19 +47,23 @@ const mode=list=>{const m=$('main');if(!m||!fit.w||getComputedStyle(m).overflowY
    no more than six tenths of the visible width. A sheet can also name the column to freeze (data-fz on its heading):
    it scrolls with the sheet until it reaches the first column, and stays there. */
 const note=t=>{const k=t.dataset.fzk;if(k===undefined)return;doc.querySelectorAll('details.fzm .fzo').forEach(p=>{const b=p.closest('[data-fzk]');if(!b||b.dataset.fzk!==k)return;const o=t._fzo||[];p.hidden=!o.length;p.textContent=o.length?'There is no room to freeze '+o.join(', ')+'. Untick a column, or make one narrower.':''})};
-const freeze=t=>{t.querySelectorAll('.fz').forEach(c=>{c.classList.remove('fz');c.style.left=''});t.classList.remove('nf0');t._fzo=null;const sc=t.parentElement,m=$('main');
+/* A browser zoomed to something other than 100%, or a screen set to 125% or 150%, puts each frozen cell on the nearest screen pixel by itself.
+   Two frozen neighbours, or a frozen cell and the edge of the work area, can then be one screen pixel apart, and a hairline of the figures passing underneath shows in between.
+   When the zoom is like that, a frozen column overlaps the one before it by 2px and draws the line between them itself, and two thin covers in index.html close the left and top edges of the work area. At 100% nothing changes. */
+const zm=()=>{const d=root.devicePixelRatio||1,z=Math.abs(d-Math.round(d))>.001;doc.documentElement.classList.toggle('zm',z);return z};
+const freeze=t=>{t.querySelectorAll('.fz').forEach(c=>{c.classList.remove('fz','fzl');c.style.left=''});t.classList.remove('nf0');t._fzo=null;const sc=t.parentElement,m=$('main'),OV=doc.documentElement.classList.contains('zm')?2:0;
  if(!m||!sc||!sc.matches('.pg>.card:not(.fit)>.scroll,.rl>div>.card:not(.fit)>.scroll')||getComputedStyle(m).overflowY==='visible')return note(t);
  const H=heads(t)[0];if(!H)return;const hc=cols(H),h0=hc[0]&&hc[0][0],h1=hc[1]&&hc[1][0];if(!h0||!h1||!h0.classList.contains('name')||(h0.colSpan||1)>1||(h1.colSpan||1)>1)return;
  /* the columns this person ticked: each stays where the ones ticked before it end, as long as they take no more than seven tenths of the visible width together, so that the months can still scroll */
  const pick=t.dataset.fzk!==undefined?frozen(t.dataset.fzk):null;
- if(pick){const lim=m.clientWidth*.7,out=[];let left=0;if(pick.includes(txt(h0)))left=h0.offsetWidth;else t.classList.add('nf0');
-  for(const [c,k] of hc){if(!k||(c.colSpan||1)>1||!pick.includes(txt(c)))continue;const w=c.offsetWidth;if(left+w>lim){out.push(txt(c));continue}for(const r of t.rows){const x=cellAt(r,k);if(x){x.classList.add('fz');x.style.left=left+'px'}}left+=w}
+ if(pick){const lim=m.clientWidth*.7,out=[];let left=0,nb=0;if(pick.includes(txt(h0))){left=h0.offsetWidth;nb=1}else t.classList.add('nf0');
+  for(const [c,k] of hc){if(!k||(c.colSpan||1)>1||!pick.includes(txt(c)))continue;const w=c.offsetWidth;if(left+w>lim){out.push(txt(c));continue}const at=left-(nb?OV:0);for(const r of t.rows){const x=cellAt(r,k);if(x){x.classList.add('fz');if(nb&&OV)x.classList.add('fzl');x.style.left=at+'px'}}left=at+w;nb++}
   t._fzo=out;return note(t)}
  note(t);
- const ask=hc.find(([c,k])=>k>0&&c.dataset.fz!==undefined&&(c.colSpan||1)===1);if(ask){const left=h0.offsetWidth;if(left+ask[0].offsetWidth>m.clientWidth*.6)return;for(const r of t.rows){const c=cellAt(r,ask[1]);if(c){c.classList.add('fz');c.style.left=left+'px'}}return}
+ const ask=hc.find(([c,k])=>k>0&&c.dataset.fz!==undefined&&(c.colSpan||1)===1);if(ask){const left=h0.offsetWidth;if(left+ask[0].offsetWidth>m.clientWidth*.6)return;for(const r of t.rows){const c=cellAt(r,ask[1]);if(c){c.classList.add('fz');if(OV)c.classList.add('fzl');c.style.left=left-OV+'px'}}return}
  const seen=new Set;let n=0,nt=0,yt=0;for(const r of t.rows){if(r===H||r.classList.contains('head'))continue;const a=cellAt(r,0),b=cellAt(r,1);if(!a||!b)continue;const x=txt(a);if(x){n++;seen.add(x)}if(txt(b)){nt++;if(b.classList.contains('l')||b.classList.contains('wr'))yt++}if(n>=400)break}
  if(n<4||seen.size>n*.7||!(/\b(l|wr)\b/.test(h1.className)||nt&&yt/nt>=.8))return;const left=h0.offsetWidth;if(left+h1.offsetWidth>m.clientWidth*.6)return;
- for(const r of t.rows){const c=cellAt(r,1);if(c){c.classList.add('fz');c.style.left=left+'px'}}};
+ for(const r of t.rows){const c=cellAt(r,1);if(c){c.classList.add('fz');if(OV)c.classList.add('fzl');c.style.left=left-OV+'px'}}};
 /* A report grid can hold several tables one under the other. A frozen header row is let go once the last row that
    has figures under its columns has passed it, so it never stands over notes or over a table with other columns. */
 const sect=t=>{t._sec=null;if(t.tHead)return;const H=heads(t);if(!H.length)return;const rows=[...t.rows],S=[];
@@ -69,12 +73,12 @@ const sect=t=>{t._sec=null;if(t.tHead)return;const H=heads(t);if(!H.length)retur
   S.push({h,end})});t._sec=S};
 let rq=0;const rel=()=>{rq=0;const m=$('main');if(!m)return;const top=m.getBoundingClientRect().top;m.querySelectorAll('table').forEach(t=>{if(!t._sec)return;t._sec.forEach(s=>{const e=(s.ref||s).end,h=s.h;h.classList.toggle('free',!e||e.getBoundingClientRect().bottom<top+(parseFloat(h.cells[0]&&h.cells[0].style.top)||0)+h.offsetHeight-1)})})};
 /* called after every redraw of the page */
-const fit=()=>{const m=$('main');if(!m)return up();const w=Math.max(280,m.clientWidth-40),h=m.clientHeight,e=doc.documentElement;if(w!==fit.w){fit.w=w;e.style.setProperty('--vw',w+'px')}if(h!==fit.h){fit.h=h;e.style.setProperty('--vh',h+'px')}
+const fit=()=>{zm();const m=$('main');if(!m)return up();const w=Math.max(280,m.clientWidth-40),h=m.clientHeight,e=doc.documentElement;if(w!==fit.w){fit.w=w;e.style.setProperty('--vw',w+'px')}if(h!==fit.h){fit.h=h;e.style.setProperty('--vh',h+'px')}
  m.querySelectorAll('table').forEach(setup);mode();m.querySelectorAll('table').forEach(freeze);
  /* on a narrow screen a sheet scrolls inside its own frame: the frame must then be reachable with the keyboard */
  if(getComputedStyle(m).overflowY==='visible')m.querySelectorAll('.scroll').forEach(x=>x.setAttribute('tabindex','0'));
  if(doc.activeElement===doc.body||!doc.activeElement)m.focus({preventScroll:true});rel();up()};
-let rs=0;addEventListener('resize',()=>{cancelAnimationFrame(rs);rs=requestAnimationFrame(()=>{const m=$('main');if(!m)return;const w=Math.max(280,m.clientWidth-40),h=m.clientHeight,e=doc.documentElement;if(h!==fit.h){fit.h=h;e.style.setProperty('--vh',h+'px')}if(w!==fit.w){fit.w=w;e.style.setProperty('--vw',w+'px');mode();m.querySelectorAll('table').forEach(freeze)}})});
+let rs=0;addEventListener('resize',()=>{cancelAnimationFrame(rs);rs=requestAnimationFrame(()=>{const m=$('main');if(!m)return;const w=Math.max(280,m.clientWidth-40),h=m.clientHeight,e=doc.documentElement,z0=e.classList.contains('zm'),zc=zm()!==z0;if(h!==fit.h){fit.h=h;e.style.setProperty('--vh',h+'px')}if(w!==fit.w||zc){fit.w=w;e.style.setProperty('--vw',w+'px');mode();m.querySelectorAll('table').forEach(freeze)}})});
 
 /* crossing between a wide and a narrow screen changes what scrolls: draw the page again */
 if(root.matchMedia){const mq=root.matchMedia('(max-width:820px)'),go=()=>{if(root.App&&$('main'))root.App.draw()};mq.addEventListener?mq.addEventListener('change',go):mq.addListener&&mq.addListener(go)}
