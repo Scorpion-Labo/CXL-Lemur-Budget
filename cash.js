@@ -4,7 +4,16 @@ const CL=['Consultants & Contractors','Subgrants & Prizes','Travel','Events & Co
 const POTS=[['saffmsa','SAFF MSA'],['saffsub','SAFF Subgrant'],['saffrmb','SAFF Reimbursable'],['thy','Thylacine','nabit'],['nwsthy','NWS-Thylacine'],['nwssen','NWS-Sentinel'],['sentinel','Sentinel'],['wildme','Wild Me'],['natfut','Future of Conservation'],['natint','Nature Intelligence/TNFD'],['altpro','Co-Exist - AltPro'],['rap','Co-Exist - RAP'],['casia','Central Asia'],['oi','Open Innovation'],['ops','Operations']];
 const last=m=>new Date(Date.UTC(+m.slice(0,4),+m.slice(5,7),0)).getUTCDate(),z=n=>Array(n).fill(0);
 /* pay by program and month, whole days counted in the first and last month */
-function payTotals(pay,M){const T={};for(const x of Object.values(pay.rows||{})){if(!x.on)continue;const base=x.k==='E'?x.amt*(1+(+pay.ben||0))/12:+x.amt||0;M.forEach((m,i)=>{const n=last(m),a=m+'-01',b=m+'-'+String(n).padStart(2,'0');if(x.s&&x.s>b||x.e&&x.e<a)return;const f=x.s&&x.s>a?+x.s.slice(8):1,l=x.e&&x.e<b?+x.e.slice(8):n;for(const p in x.al||{}){const t=T[p]=T[p]||{E:z(M.length),C:z(M.length)};t[x.k][i]+=base*x.al[p]*(l-f+1)/n}})}return T}
+/* What a line of the pay table holds in a month. The salary or monthly rate (amt) and the shares by program (al) can change from a month on:
+   x.h[month] = {amt, al} is in force from that month until the next month that has its own entry. Before the first entry the line's own amt and al count. */
+const payAt=(x,m)=>{let amt=+x.amt||0,al=x.al||{};const h=x.h;if(h)for(const k of Object.keys(h).sort()){if(k>m)break;const e=h[k]||{};if(e.amt!=null)amt=+e.amt||0;if(e.al)al=e.al}return{amt,al}},
+/* the fringe rate of a month: the rate set for its year, else the single rate */
+ frOf=(pay,m)=>{const v=(pay.fr||{})[String(m).slice(0,4)];return v==null||v===''?+pay.ben||0:+v||0},
+/* the part of a month a line counts for: 0 outside its start and end, 1 for a whole month */
+ daysIn=(x,m)=>{const n=last(m),a=m+'-01',b=m+'-'+String(n).padStart(2,'0');if(x.s&&x.s>b||x.e&&x.e<a)return 0;const f=x.s&&x.s>a?+x.s.slice(8):1,l=x.e&&x.e<b?+x.e.slice(8):n;return (l-f+1)/n},
+/* the cost of a line in a month, fringe included for an employee */
+ costAt=(pay,x,m)=>{if(!x.on)return 0;const q=daysIn(x,m);if(!q)return 0;const a=payAt(x,m).amt;return (x.k==='E'?a*(1+frOf(pay,m))/12:a)*q};
+function payTotals(pay,M){const T={};for(const x of Object.values(pay.rows||{})){if(!x.on)continue;M.forEach((m,i)=>{const n=last(m),a=m+'-01',b=m+'-'+String(n).padStart(2,'0');if(x.s&&x.s>b||x.e&&x.e<a)return;const f=x.s&&x.s>a?+x.s.slice(8):1,l=x.e&&x.e<b?+x.e.slice(8):n,s=payAt(x,m),base=x.k==='E'?s.amt*(1+frOf(pay,m))/12:s.amt;for(const p in s.al){const t=T[p]=T[p]||{E:z(M.length),C:z(M.length)};t[x.k][i]+=base*s.al[p]*(l-f+1)/n}})}return T}
 const share=a=>a.on==='d'?+a.gf||0:(+a.gf||0)/(1+(+a.gf||0));
 /* the probability of an award. A Committed award is certain. A Probable award has the probability typed for it on the Revenue tab (pb); until one is typed it keeps the probability it came with from the workbook (pf), or 100% */
 const pbOf=a=>{if(a.st!=='Probable')return 1;const v=a.pb!=null&&a.pb!==''?+a.pb:a.pf!=null&&a.pf!==''?+a.pf:1;return v>=0&&v<=1?v:1};
@@ -37,7 +46,7 @@ function run(md,D,E,pay){const M=E.months(md.start,md.end),nA=M.filter(m=>m<=md.
    pcx is the rate as it is stored, for the audit log. pch is the hint on a rate that holds more decimals than show. The app works with the stored rate */
 const pcx=g=>{const v=Math.round((+g||0)*1e5)/1e3,s=v.toFixed(2);return +s===v?s:String(v)},pc2=g=>(Math.round(Math.round((+g||0)*1e5)/10)/100).toFixed(2),
  pch=g=>pcx(g)===pc2(g)?'':'Stored rate: '+pcx(g)+'%. It shows with two decimals. The app works with the stored rate.';
-root.Cash={paid,run,payTotals,CL,POTS,share,kOf,pbOf,pc2,pcx,pch,SCN,ICN,byr};
+root.Cash={paid,run,payTotals,payAt,frOf,daysIn,costAt,CL,POTS,share,kOf,pbOf,pc2,pcx,pch,SCN,ICN,byr};
 if(!root.App)return;
 const {V,T,A,S,D,E,n,d,n2,nd,sum,lab,esc,tbl,opt,say,wr,adm,me,sees,canF,draw,gm,nm,bars,dl,today,ask,P,guard}=root.App;
 const md=()=>D.cash.model,py=()=>D.pay.roster,all=()=>adm(),go=()=>run(md(),D,E,me().pay?py():null);
@@ -122,6 +131,7 @@ const persDoc=(p,end)=>{const M=E.months(md().start,end||md().end),t=payTotals(p
 /* the Personnel line of each project budget follows the salary table */
 /* p: the pay table; without it the program totals kept in the cash flow are used (someone who cannot see individual pay). end: a new last month of the cash flow; pe: new last months of projects; need(project, month): only these months, when months are being added */
 const syncPay=(p,end,pe,need)=>{const M=E.months(md().start,end||md().end),t=p?payTotals(p,M):Object.fromEntries(Object.entries(md().pers||{}).map(([k,v])=>[k,{E:M.map(m=>(v.E||{})[m]||0),C:M.map(m=>(v.C||{})[m]||0)}]));return POTS.filter(([id])=>!/^saff/.test(id)).map(([id,,q])=>q||id).filter(i=>D.programs[i]&&D.forecast[i]).map(i=>{const L=root.App.payLn(D.programs[i]),pt=POTS.find(x=>(x[2]||x[0])===i)[0],f=(D.forecast[i].lines||{})[L]||{},cl=D.programs[i].closed||'',pe1=(pe||{})[i]||D.programs[i].end,set=[];M.forEach((m,j)=>{if(m<=cl||m<=md().close||m>pe1||m<D.programs[i].start||need&&!need(i,m))return;const v=E.cents(t[pt]?t[pt].E[j]:0);if(E.cents(f[m])!==v)set.push([['lines',L,m],v])});return{c:'forecast',id:i,set}}).filter(o=>o.set.length)};
+Object.assign(root.Cash,{persDoc,syncPay});
 /* SAFF component budgets */
 const CAT={500:'500 Personnel (W2)',509:'509 Consultant (1099)',600:'600 ODC',610:'610 Technology',620:'620 Travel',630:'630 Conferences & Meetings',640:'640 Subgrants'};
 const YS=[['2026-05b',...E.months('2026-06','2027-04'),'2027-05a'],['2027-05b',...E.months('2027-06','2028-04'),'2028-05a'],['2028-05b',...E.months('2028-06','2029-06')]];
