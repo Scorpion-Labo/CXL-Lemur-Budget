@@ -39,7 +39,7 @@ function calc(p,f,a,gm){f=f||{};a=a||{};gm=gm||{};const M=months(p.start,p.end),
  const names=[...new Set([...(p.lines||[]),...Object.keys(p.budget||{}),...Object.keys(fl)])],L={};names.forEach(l=>L[l]=M.map(()=>0));
  const inc=M.map(()=>0),un={};
  M.forEach((m,i)=>{if(i>=nC){inc[i]=+(f.inc||{})[m]||0;names.forEach(l=>L[l][i]=+((fl[l]||{})[m])||0)}});
- for(const c in a.acc||{}){const to=(p.map||{})[c]??gm[c];M.slice(0,nC).forEach((m,i)=>{const x=a.acc[c].m[m]||0;if(!x)return;if(to==='Income')inc[i]+=x;else if(to==='(ignore)')return;else if(to&&to!==''){(L[to]=L[to]||M.map(()=>0))[i]+=isInc(c,a.acc[c])?-x:x}else{un[c]=(un[c]||0)+x;if(isInc(c,a.acc[c]))inc[i]+=x;else(L[U]=L[U]||M.map(()=>0))[i]+=x}})}
+ for(const c in a.acc||{}){const to=((p.map||{})[c]||undefined)??gm[c];M.slice(0,nC).forEach((m,i)=>{const x=a.acc[c].m[m]||0;if(!x)return;if(to==='Income')inc[i]+=x;else if(to==='(ignore)')return;else if(to&&to!==''){(L[to]=L[to]||M.map(()=>0))[i]+=isInc(c,a.acc[c])?-x:x}else{un[c]=(un[c]||0)+x;if(isInc(c,a.acc[c]))inc[i]+=x;else(L[U]=L[U]||M.map(()=>0))[i]+=x}})}
  const ex=p.ohEx||[],r=(+p.ohRate||0)/100,dir=M.map((_,i)=>cents(Object.values(L).reduce((s,v)=>s+v[i],0)));
  const oh=M.map((m,i)=>{const ov=(f.oh||{})[m];if(p.ohBase==='manual')return i<nC?0:+ov||0;if(p.ohBase==='income')return cents(inc[i]*r);if(p.ohBase==='direct')return cents((dir[i]-ex.reduce((s,l)=>s+(L[l]?L[l][i]:0),0))*r);return 0});
  const tot=dir.map((x,i)=>cents(x+oh[i])),net=tot.map((x,i)=>cents(inc[i]-x));let b=+p.opening||0;const bal=net.map(x=>b=cents(b+x));
