@@ -220,9 +220,17 @@ th a{color:#fff}
 .obc{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-weight:600;margin:0 0 14px}
 .obc input{flex:1 1 300px;min-width:0;max-width:560px;font-weight:400}
 td select[data-cls]{min-height:30px;padding:2px 8px}
+/* the button of the reserve class card keeps its words on one line beside the text */
+[data-a=rcedit]{flex:none;white-space:nowrap}
 /* a phone: the two columns fit the screen */
 @media(max-width:520px){.obm th{white-space:normal}.obm th,.obm td{padding-left:6px;padding-right:6px}.obm td.name,.obm th.name{min-width:96px}}
+/* v0.6.5. Subtotal and total rows are shaded in every table; the last total is darker. A section row names the block under it. A colour key above a table */
+tr.t td,tr.t td.name{background:#e7f0eb}tr.t.g td,tr.t.g td.name{background:#d3e5db}tr.t td.a{background:#dbe5e0}tr.t.g td.a{background:#c9dbd1}tr.t td.yt{background:#ccdcf1}tr.t.g td.yt{background:#bdd1ec}
+thead+tbody tr.t:not(.tt):not(.sbt):hover>td:not(.a):not(.yt){background:#e7f0eb}thead+tbody tr.t.g:not(.tt):not(.sbt):hover>td:not(.a):not(.yt){background:#d3e5db}
+tr.sec td,tr.sec td.name{background:#f4f7f5;color:var(--hd);font-weight:700;text-transform:uppercase;font-size:12px;letter-spacing:.04em;border-top:1px solid #9db4a8}tr.sec td.yt{background:#dde8f6}
+.mk{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 8px;font-size:12.5px;color:var(--mut)}.mk span{display:inline-flex;align-items:center;gap:6px}.mk i{width:14px;height:14px;border:1px solid #b5c4bd;border-radius:3px;flex:none}
+.mk .ka{background:var(--act)}.mk .kf{background:#fff}.mk .ky{background:#dde8f6;border-color:#b9cbe3}.mk .kt{background:#e7f0eb}.mk .kb{background:var(--g);border-color:var(--g)}.mk .kl{background:#8dbfae;border-color:#8dbfae}
 </style></head><body><div id="root"></div><div id="toast" role="status"></div><button id="up" type="button" aria-label="Back to the top of the page" title="Back to the top of the page">&#8593; Top</button>
-<script src="config.js?v=0.6.4"></script><script src="boot.js?v=0.6.4"></script>
-<script src="engine.js?v=0.6.4"></script><script src="db.js?v=0.6.4"></script><script src="app.js?v=0.6.4"></script><script src="cash.js?v=0.6.4"></script>
-<script src="pay.js?v=0.6.4"></script><script src="reports.js?v=0.6.4"></script><script src="board.js?v=0.6.4"></script><script src="sheet.js?v=0.6.4"></script></body></html>
+<script src="config.js?v=0.6.5"></script><script src="boot.js?v=0.6.5"></script>
+<script src="engine.js?v=0.6.5"></script><script src="db.js?v=0.6.5"></script><script src="app.js?v=0.6.5"></script><script src="cash.js?v=0.6.5"></script>
+<script src="pay.js?v=0.6.5"></script><script src="reports.js?v=0.6.5"></script><script src="board.js?v=0.6.5"></script><script src="sheet.js?v=0.6.5"></script></body></html>

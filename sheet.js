@@ -25,8 +25,8 @@ const heads=t=>t.tHead?[...t.tHead.rows]:[...t.rows].filter(r=>r.classList.conta
 const cols=r=>{let k=0;return [...r.cells].map(c=>{const o=[c,k];k+=c.colSpan||1;return o})};
 const pos=td=>{let k=0;for(let c=td.parentElement.firstElementChild;c&&c!==td;c=c.nextElementSibling)k+=c.colSpan||1;return k};
 const cellAt=(r,k)=>{const f=cols(r).find(([c,i])=>i===k&&(c.colSpan||1)===1);return f&&f[0]};
-/* the name a column's width is saved under: all month columns of a table share one width */
-const names=t=>{const h=heads(t)[0],o=[];if(h)cols(h).forEach(([c,k])=>{if((c.colSpan||1)===1){const s=txt(c);o[k]=MON.test(s)?'#month':s||'#'+k}});return o};
+/* the name a column's width is saved under: all month columns of a table share one width, and so do the totals by year of a project's month table */
+const names=t=>{const h=heads(t)[0],o=[];if(h)cols(h).forEach(([c,k])=>{if((c.colSpan||1)===1){const s=txt(c);o[k]=MON.test(s)?'#month':c.classList.contains('yy')?'#year':s||'#'+k}});return o};
 const tkey=(t,N)=>((root.App&&root.App.draw.vk)||'')+'|'+N.filter(x=>x&&x[0]!=='#').slice(0,2).join('|');
 /* put this person's widths on a table: one variable per column on the table, and each cell of the column reads it */
 const apply=t=>{const N=t._n,w=W[t._k];t.querySelectorAll('.cut').forEach(c=>{c.classList.remove('cut');c.style.removeProperty('--cw')});[...t.style].filter(p=>p.startsWith('--w')).forEach(p=>t.style.removeProperty(p));
@@ -161,9 +161,9 @@ const live=ds=>[...doc.querySelectorAll('input.c')].find(x=>same(x.dataset,ds));
 const held=q=>{const x=num(q.defaultValue);return x==null?0:x},near=(a,b)=>Math.abs(a-b)<.0051,sleep=ms=>new Promise(r=>setTimeout(r,ms)),cut=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
 let busy=false;
 const one=(t,s)=>{const App=root.App,x=num(s.trim());if(x==null){App.say('The copied text is not a number: '+cut(s.trim(),30));return}if(App.guard())return;t.value=String(x);t.dispatchEvent(new Event('change',{bubbles:true}));if(t.isConnected&&t.value===String(x)){t.defaultValue=t.value;t.select()}};
-const block=async(t,G)=>{const App=root.App;if(busy)return App.say('A paste is still running');if(App.guard())return;const td=t.closest('td'),tb=td.closest('table'),k0=pos(td),N=tb._n||[],R=[];for(let r=td.parentElement;r;r=r.nextElementSibling)if(r.querySelector('input.c'))R.push(r);
+const block=async(t,G)=>{const App=root.App;if(busy)return App.say('A paste is still running');if(App.guard())return;const td=t.closest('td'),tb=td.closest('table'),k0=pos(td),N=tb._n||[],R=[],KK=[];for(let r=td.parentElement;r;r=r.nextElementSibling)if(r.querySelector('input.c'))R.push(r);/* a pasted block steps over the totals by year, as the months do in Excel */for(let k=k0;KK.length<600&&k<k0+800;k++)if(N[k]!=='#year')KK.push(k);
  const plan=[],bad=[],rn=[],cn=new Set;let blank=0,lock=0,off=0;
- G.forEach((row,i)=>{const r=R[i];let hit=false;row.forEach((s,j)=>{const v=s.trim();if(v===''){blank++;return}const x=num(v);if(x==null){bad.push(v);return}if(!r){off++;return}const q=box(cellAt(r,k0+j));if(!q){lock++;return}plan.push({ds:{...q.dataset},x});hit=true;cn.add(k0+j)});if(hit)rn.push(cut(label(r.cells[0]),40))});
+ G.forEach((row,i)=>{const r=R[i];let hit=false;row.forEach((s,j)=>{const v=s.trim();if(v===''){blank++;return}const x=num(v);if(x==null){bad.push(v);return}if(!r){off++;return}const q=box(cellAt(r,KK[j]));if(!q){lock++;return}plan.push({ds:{...q.dataset},x});hit=true;cn.add(KK[j])});if(hit)rn.push(cut(label(r.cells[0]),40))});
  if(!plan.length)return App.say(bad.length?'Nothing was pasted: the copied cells are not numbers':'Nothing was pasted: there is no box to type in under the copied cells');
  const ck=[...cn].sort((a,b)=>a-b),cl=k=>{const n=N[k]||'';if(n[0]!=='#')return n;const h=heads(tb)[0],c=h&&cellAt(h,k);return c?label(c):''},left=[];
  if(blank)left.push(blank+' empty cell'+(blank>1?'s':'')+' (the box keeps what it holds)');if(bad.length)left.push(bad.length+' that '+(bad.length>1?'are':'is')+' not a number ('+bad.slice(0,3).map(x=>'"'+cut(x,16)+'"').join(', ')+(bad.length>3?', …':'')+')');if(lock)left.push(lock+' that fall'+(lock>1?'':'s')+' on a cell that cannot be typed in');if(off)left.push(off+' below the last row');
