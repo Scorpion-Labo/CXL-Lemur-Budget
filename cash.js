@@ -14,7 +14,8 @@ const payAt=(x,m)=>{let amt=+x.amt||0,al=x.al||{};const h=x.h;if(h)for(const k o
 /* the cost of a line in a month, fringe included for an employee */
  costAt=(pay,x,m)=>{if(!x.on)return 0;const q=daysIn(x,m);if(!q)return 0;const a=payAt(x,m).amt;return (x.k==='E'?a*(1+frOf(pay,m))/12:a)*q};
 function payTotals(pay,M){const T={};for(const x of Object.values(pay.rows||{})){if(!x.on)continue;M.forEach((m,i)=>{const n=last(m),a=m+'-01',b=m+'-'+String(n).padStart(2,'0');if(x.s&&x.s>b||x.e&&x.e<a)return;const f=x.s&&x.s>a?+x.s.slice(8):1,l=x.e&&x.e<b?+x.e.slice(8):n,s=payAt(x,m),base=x.k==='E'?s.amt*(1+frOf(pay,m))/12:s.amt;for(const p in s.al){const t=T[p]=T[p]||{E:z(M.length),C:z(M.length)};t[x.k][i]+=base*s.al[p]*(l-f+1)/n}})}return T}
-const share=a=>a.on==='d'?+a.gf||0:(+a.gf||0)/(1+(+a.gf||0));
+/* nx: the part of the award the donor allows no IC on (equipment, subgrants). IC is worked out on the rest, so the share of the whole award that is IC is smaller */
+const share=a=>{const b=a.on==='d'?+a.gf||0:(+a.gf||0)/(1+(+a.gf||0)),x=+a.nx||0,t=+a.amt||0;return x>0&&t>0?b*Math.max(0,1-x/t):b};
 /* the probability of an award. A Committed award is certain. A Probable award has the probability typed for it on the Revenue tab (pb); until one is typed it keeps the probability it came with from the workbook (pf), or 100% */
 const pbOf=a=>{if(a.st!=='Probable')return 1;const v=a.pb!=null&&a.pb!==''?+a.pb:a.pf!=null&&a.pf!==''?+a.pf:1;return v>=0&&v<=1?v:1};
 /* an award counts in the cash flow when it is Active (pr above 0), a Probable award at its probability. "committed" narrows that to signed awards; "all" counts every award in full, inactive ones too */
