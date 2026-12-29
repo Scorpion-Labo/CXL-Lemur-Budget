@@ -1,6 +1,6 @@
 /* CXL Lemur Budget: screens. Developed by Sorphoan Ear, CXL Finance. */
 {
-const VER='v0.8.3',E=Engine,D=DB.data,$=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"'`]/g,c=>'&#'+c.charCodeAt(0)+';');
+const VER='v0.8.4',E=Engine,D=DB.data,$=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"'`]/g,c=>'&#'+c.charCodeAt(0)+';');
 const n=x=>{if(typeof x==='number'&&isNaN(x))return '?';x=Math.round(x||0)||0;return x<0?'('+(-x).toLocaleString('en-US')+')':x.toLocaleString('en-US')},d=x=>`<span class="${Math.round(x)<0?'red':''}">${n(x)}</span>`,n2=x=>(x<0?'-':'')+Math.abs(x).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}),nd=x=>x&&Math.abs(x)<1?n2(x):n(x),sum=a=>a.reduce((x,y)=>x+y,0),lab=m=>m?E.label(m):'–';
 const S={pid:null,tab:'dash',range:'open',as:'',imp:null,log:null,arch:false};
 const ROLES={user:'Project user',admin:'Admin',developer:'Developer'},PR={lead:'Project Manager / Team Lead',support:'Budget Support',report:'Report User'};
@@ -9,7 +9,25 @@ const sees=id=>adm()||!!rol(id),canF=id=>adm()||['lead','support'].includes(rol(
 const gm=()=>(D.settings.accounts||{}).map||{},nm=()=>(D.settings.accounts||{}).names||{},P=()=>D.programs[S.pid],C=id=>E.calc(D.programs[id],D.forecast[id],D.actuals[id],gm());
 const progs=()=>Object.keys(D.programs).filter(id=>sees(id)&&D.programs[id].type!=='SAFF'&&(S.arch||!D.programs[id].archived)).sort(pord);
 const say=(t,ms=3200)=>{const e=$('toast');e.textContent=t;e.className='on';clearTimeout(say.t);say.t=setTimeout(()=>e.className='',ms)};
-const wr=(ops,what,pid,before,after)=>DB.write(ops,{what:String(what).slice(0,300)||'Change',pid:String(pid||'').slice(0,60),before:before===undefined?'':String(before).slice(0,900),after:after===undefined?'':String(after).slice(0,900)}).then(r=>{flowLater();return r});
+/* v0.8.4: Ctrl+Z (Cmd+Z on a Mac) takes back the last number typed or pasted in a table, Ctrl+Y (or Ctrl+Shift+Z) puts it back. Only a save that follows straight from a box of a table is remembered, with what the box held before; a form, an Edit or a button is never undone this way. Kept for this visit only, 100 steps. */
+const UN={u:[],r:[],q:[]},unGet=(o,p)=>{let x=o;for(const k of p){if(x==null||typeof x!=='object')return undefined;x=x[k]}return x},unEq=(a,b)=>(a==null||a===''||a===0)&&(b==null||b===''||b===0)?true:JSON.stringify(a)===JSON.stringify(b),
+ unCl=v=>v===undefined?undefined:JSON.parse(JSON.stringify(v)),unOK=ops=>ops.length&&ops.every(o=>(o.c==='forecast'||o.c==='cash')&&o.set&&!o.put&&D[o.c]&&D[o.c][o.id]),
+ unInv=ops=>ops.map(o=>({c:o.c,id:o.id,set:o.set.map(([p])=>[p,unCl(unGet(D[o.c][o.id],p))])})),
+ unSel=ds=>{try{return 'input.c'+Object.entries(ds||{}).map(([k,v])=>'[data-'+k.replace(/[A-Z]/g,m=>'-'+m.toLowerCase())+'="'+String(v).replace(/["\\]/g,'\\$&')+'"]').join('')}catch(e){return ''}},
+ unFocus=st=>{const s=st.n===1&&unSel(st.ds);if(!s)return;setTimeout(()=>{try{const q=document.querySelector(s);if(q){q.focus({preventScroll:false});q.select()}}catch(e){}},80)},
+ wr=(ops,what,pid,before,after)=>{const t9=Date.now();while(UN.q.length&&t9-UN.q[0].at>400)UN.q.shift();const arm=UN.q.shift()||null,a={what:String(what).slice(0,300)||'Change',pid:String(pid||'').slice(0,60),before:before===undefined?'':String(before).slice(0,900),after:after===undefined?'':String(after).slice(0,900)};let rec=null;
+  if(arm&&unOK(ops)){try{rec={inv:unInv(ops),ops:unCl(ops),what:a.what,pid:a.pid,was:a.before,now:a.after}}catch(e){rec=null}}
+  return DB.write(ops,a).then(r=>{if(rec){const t=Date.now(),top=UN.u.at(-1);if(top&&arm.soft&&top.soft&&t-top.t<6000&&top.hash===arm.hash){top.steps.push(rec);top.t=t;top.n++}else UN.u.push({steps:[rec],t,n:1,soft:arm.soft,hash:arm.hash,ds:arm.ds});if(UN.u.length>100)UN.u.shift();UN.r=[]}flowLater();return r})},
+ unDo=async back=>{const from=back?UN.u:UN.r,to=back?UN.r:UN.u,st=from.at(-1);if(!st){say(back?'Nothing to undo':'Nothing to redo',2500);return}if(guard())return;if(DB.pend>0){say('Still saving. Try again in a moment.',3000);return}
+  const all=st.steps.slice();if(back)all.reverse();const ops=[];for(const s of all){const want=back?s.ops:s.inv,put=back?s.inv:s.ops;for(let i=0;i<want.length;i++){const o=want[i];if(!D[o.c]||!D[o.c][o.id]){from.pop();say('That project is no longer there, so nothing was changed.',6000);return}for(let j=0;j<o.set.length;j++)if(!unEq(unGet(D[o.c][o.id],o.set[j][0]),o.set[j][1])){from.pop();say((back?'Not undone':'Not put back')+': the number has been changed since ('+s.what+').',8000);return}}put.forEach(o=>ops.push({c:o.c,id:o.id,set:o.set.map(([p,v])=>[p,unCl(v)])}))}
+  const one=st.steps[0],what=(back?'Undo: ':'Redo: ')+(st.n===1?one.what:st.n+' numbers pasted'),merged=[];ops.forEach(o=>{const m=merged.find(x=>x.c===o.c&&x.id===o.id);if(m)o.set.forEach(s=>{const k=JSON.stringify(s[0]),e=m.set.find(q=>JSON.stringify(q[0])===k);if(e)e[1]=s[1];else m.set.push(s)});else merged.push(o)});
+  try{await DB.write(merged,{what:what.slice(0,300),pid:one.pid,before:st.n===1?String(back?one.now:one.was).slice(0,900):'',after:st.n===1?String(back?one.was:one.now).slice(0,900):''})}catch(e){say((back?'The undo':'The redo')+' was not saved.',8000);return}
+  from.pop();to.push(st);flowLater();draw.force=true;draw();unFocus(st);const mac=/Mac|iPhone|iPad/.test(navigator.platform||'');say((back?'Undone: ':'Put back: ')+(st.n===1?one.what+(one.was!==''||one.now!==''?' is '+(back?one.was:one.now)+' again':''):st.n+' numbers pasted')+'. '+(back?(mac?'Cmd+Shift+Z':'Ctrl+Y')+' puts it back.':(mac?'Cmd+Z':'Ctrl+Z')+' undoes it.'),7000)};
+document.addEventListener('change',e=>{const t=e.target;if(!t||!t.matches||!t.matches('input.c'))return;UN.q.push({soft:!e.isTrusted,hash:location.hash,ds:{...t.dataset},at:Date.now()})},true);
+/* a press on a button is never a number typed in a box */document.addEventListener('click',e=>{if(e.target&&e.target.closest&&e.target.closest('[data-a],button,a'))UN.q.length=0},true);
+document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.altKey||e.isComposing)return;const k=(e.key||'').toLowerCase(),back=k==='z'&&!e.shiftKey,fwd=(k==='z'&&e.shiftKey)||(k==='y'&&!e.shiftKey&&e.ctrlKey);if(!back&&!fwd)return;const t=e.target,cell=t&&t.matches&&t.matches('input.c');
+  if(cell&&t.value!==t.defaultValue)return;/* still typing: the browser undoes the typing */if(!cell&&t&&t.matches&&t.matches('input:not([type=checkbox]):not([type=radio]),textarea,select,[contenteditable]'))return;/* a form keeps its own undo */
+  if(!(back?UN.u:UN.r).length&&!cell)return;e.preventDefault();unDo(back)},true);
 /* v0.8.0: projects that take their income and contractors from the Cash Flow tabs are brought in line after every saved change and once when an Admin opens the app. Only an Admin's app does it: it is the only one that can read the tabs */
 let flowT=0,flowBusy=0;const flowLater=()=>{clearTimeout(flowT);flowT=setTimeout(flowRun,60)},
  flowRun=async()=>{if(flowBusy)return;const K=window.Cash,u=typeof real==='function'?real():null;if(!K||!K.flowOps||!u||!['admin','developer'].includes(u.role)||!(D.cash&&D.cash.model))return;let ops=[];try{ops=K.flowOps()}catch(e){return}if(!ops.length)return;flowBusy=1;
@@ -265,5 +283,5 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape'||e.defaultPrevented|
  addEventListener('hashchange',()=>{hide();park();const b=$('tip');if(b)b.style.display='none'});
  try{new MutationObserver(()=>{const b=$('cbx');if(!b){if(cbI&&!document.contains(cbI))cbI=null;return}if(cbI&&!document.contains(cbI)){cbI=null;b.hidden=true}}).observe(document.body,{childList:true,subtree:true})}catch(e){}
  document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.fq'))e.preventDefault()})}
-window.App={RQ,RQN,RQL,miss,lnRow,clsL,cmpBox,prk,pord,figBox,shf,bt,BT,unm,canMap,payLn,C,real,dev,rol,PR,ROLES,VER,V,T,A,S,D,E,n,d,n2,nd,sum,lab,esc,tbl,opt,say,wr,adm,me,sees,canF,draw,gm,nm,bars,dl,today,ask,P,guard,FREE,WAIT,gaps,badCard,closedOf,closedFor,gClose,top0};
+window.App={UN,unDo,RQ,RQN,RQL,miss,lnRow,clsL,cmpBox,prk,pord,figBox,shf,bt,BT,unm,canMap,payLn,C,real,dev,rol,PR,ROLES,VER,V,T,A,S,D,E,n,d,n2,nd,sum,lab,esc,tbl,opt,say,wr,adm,me,sees,canF,draw,gm,nm,bars,dl,today,ask,P,guard,FREE,WAIT,gaps,badCard,closedOf,closedFor,gClose,top0};
 }
