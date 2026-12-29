@@ -34,7 +34,7 @@ function run(md,D,E,pay){const M=E.months(md.start,md.end),nA=M.filter(m=>m<=md.
   src.forEach(id=>{const A=(D.actuals[id]||{}).acc||{},f=D.forecast[id]||{},p=D.programs[id]||{};
    for(const c in A){const l=acc[c];if(!l||l==='Revenue')continue;M.forEach((m,i)=>{const v=A[c].m[m]||0;if(!v)return;const s=l==='Salaries'||l==='Benefits & payroll taxes';if(i<nA)s?sal[i]+=v:put(l,i,v);else if(!saff&&p.closed&&m<=p.closed&&!s&&l!=='Consultants & Contractors')put(l,i,v)})}
    if(saff)Object.values(f.rows||{}).forEach(r=>{if(r.p!=='CXL'||/^50/.test(r.c))return;const l=(md.cat||{})[r.c];for(const k in r.m){if(k==='2027-05b')continue;const i=M.indexOf(k.slice(0,7));if(i>=nA)put(l,i,r.m[k])}});
-   else for(const n in f.lines||{}){const l=ov[n]||(md.lines||{})[n];if(!L[l])continue;for(const m in f.lines[n]){const i=M.indexOf(m);if(i>=nA&&!(p.closed&&m<=p.closed))put(l,i,+f.lines[n][m]||0)}}});
+   else for(const n in f.lines||{}){if(p.flow&&p.conLine&&n===p.conLine)continue;const l=ov[n]||(md.lines||{})[n];if(!L[l])continue;for(const m in f.lines[n]){const i=M.indexOf(m);if(i>=nA&&!(p.closed&&m<=p.closed))put(l,i,+f.lines[n][m]||0)}}});
   const adj=(md.adj||{})[P.id]||{};P.adj=adj;for(const l in adj)for(const m in adj[l]){const i=M.indexOf(m);if(i>=nA)put(l,i,adj[l][m])}
   const t=pers[P.id];if(t)for(let i=nA;i<M.length;i++){sal[i]=t.E[i];con[i]=t.C[i]}
   P.L=L;P.sal=sal;P.con=con;P.exp=M.map((_,i)=>CL.reduce((s,l)=>s+L[l][i],0));P.rec=z(M.length);P.gross=z(M.length)});
@@ -134,7 +134,16 @@ const persDoc=(p,end)=>{const M=E.months(md().start,end||md().end),t=payTotals(p
 /* the Personnel line of each project budget follows the salary table */
 /* p: the pay table; without it the program totals kept in the cash flow are used (someone who cannot see individual pay). end: a new last month of the cash flow; pe: new last months of projects; need(project, month): only these months, when months are being added */
 const syncPay=(p,end,pe,need)=>{const M=E.months(md().start,end||md().end),t=p?payTotals(p,M):Object.fromEntries(Object.entries(md().pers||{}).map(([k,v])=>[k,{E:M.map(m=>(v.E||{})[m]||0),C:M.map(m=>(v.C||{})[m]||0)}]));return POTS.filter(([id])=>!/^saff/.test(id)).map(([id,,q])=>q||id).filter(i=>D.programs[i]&&D.forecast[i]).map(i=>{const L=root.App.payLn(D.programs[i]),pt=POTS.find(x=>(x[2]||x[0])===i)[0],f=(D.forecast[i].lines||{})[L]||{},cl=D.programs[i].closed||'',pe1=(pe||{})[i]||D.programs[i].end,set=[];M.forEach((m,j)=>{if(m<=cl||m<=md().close||m>pe1||m<D.programs[i].start||need&&!need(i,m))return;const v=E.cents(t[pt]?t[pt].E[j]:0);if(E.cents(f[m])!==v)set.push([['lines',L,m],v])});return{c:'forecast',id:i,set}}).filter(o=>o.set.length)};
-Object.assign(root.Cash,{persDoc,syncPay});
+/* v0.8.0. Projects switched to "from the Cash Flow tabs": for every open month inside the cash flow, the Income of the project is the cash of its Active awards
+   (full amount, IC included; a Probable award at its probability) and its contractor line is the Contractor tab cost charged to it. The figures are written into the
+   forecast of the project, as the salary table is, so everyone who opens the project sees them. Returns what has to be written; nothing when all is in line. */
+const flowOps=()=>{const m=md();if(!m)return[];const M=E.months(m.start,m.end),pay=D.pay&&D.pay.roster,t=pay?payTotals(pay,M):Object.fromEntries(Object.entries(m.pers||{}).map(([k,v])=>[k,{C:M.map(x=>(v.C||{})[x]||0)}])),aw=Object.values(m.awards||{}),ops=[];
+ for(const i of Object.keys(D.programs).sort()){const p=D.programs[i],f=D.forecast[i];if(!p||!p.flow||p.archived||p.type==='SAFF'||!f)continue;const P=POTS.find(x=>(x[2]||x[0])===i),pot=P?P[0]:i,cl=p.closed||'',cn=p.conLine&&(p.lines||[]).includes(p.conLine)?p.conLine:'',mine=aw.filter(a=>a.pot===pot).map(a=>[paid(a,m),(+a.pr||0)*pbOf(a)]),set=[];
+  M.forEach((x,j)=>{if(x<=cl||x<=m.close||x>p.end||x<p.start)return;const inc=E.cents(mine.reduce((s,[pm,k])=>s+(+pm[x]||0)*k,0));if(E.cents((f.inc||{})[x])!==inc)set.push([['inc',x],inc]);
+   if(cn){const v=E.cents(t[pot]&&t[pot].C?t[pot].C[j]:0);if(E.cents(((f.lines||{})[cn]||{})[x])!==v)set.push([['lines',cn,x],v])}});
+  if(set.length)ops.push({c:'forecast',id:i,set})}
+ return ops};
+Object.assign(root.Cash,{persDoc,syncPay,flowOps});
 /* SAFF component budgets */
 const CAT={500:'500 Personnel (W2)',509:'509 Consultant (1099)',600:'600 ODC',610:'610 Technology',620:'620 Travel',630:'630 Conferences & Meetings',640:'640 Subgrants'};
 const YS=[['2026-05b',...E.months('2026-06','2027-04'),'2027-05a'],['2027-05b',...E.months('2027-06','2028-04'),'2028-05a'],['2028-05b',...E.months('2028-06','2029-06')]];
