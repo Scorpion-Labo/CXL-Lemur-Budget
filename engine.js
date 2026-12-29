@@ -41,7 +41,9 @@ function calc(p,f,a,gm){f=f||{};a=a||{};gm=gm||{};const M=months(p.start,p.end),
  M.forEach((m,i)=>{if(i>=nC){inc[i]=+(f.inc||{})[m]||0;names.forEach(l=>L[l][i]=+((fl[l]||{})[m])||0)}});
  for(const c in a.acc||{}){const to=((p.map||{})[c]||undefined)??gm[c];M.slice(0,nC).forEach((m,i)=>{const x=a.acc[c].m[m]||0;if(!x)return;if(to==='Income')inc[i]+=x;else if(to==='(ignore)')return;else if(to&&to!==''){(L[to]=L[to]||M.map(()=>0))[i]+=isInc(c,a.acc[c])?-x:x}else{un[c]=(un[c]||0)+x;if(isInc(c,a.acc[c]))inc[i]+=x;else(L[U]=L[U]||M.map(()=>0))[i]+=x}})}
  const ex=p.ohEx||[],r=(+p.ohRate||0)/100,dir=M.map((_,i)=>cents(Object.values(L).reduce((s,v)=>s+v[i],0)));
- const oh=M.map((m,i)=>{const ov=(f.oh||{})[m];if(p.ohBase==='manual')return i<nC?0:+ov||0;if(p.ohBase==='income')return cents(inc[i]*r);if(p.ohBase==='direct')return cents((dir[i]-ex.reduce((s,l)=>s+(L[l]?L[l][i]:0),0))*r);return 0});
+ /* v0.9.0: a project whose IC comes from its awards (p.icSrc 'awards'). From the month p.icFrom its overhead is the IC of its awards, written into the forecast by Finance's app (f.ohAw). Before that month the overhead rule still counts, unless months are typed (p.ohFz): then the typed months count and the others are 0 */
+ const aw=p.icSrc==='awards',icFrom=aw?(p.icFrom||''):'',fz=aw&&p.ohFz&&typeof p.ohFz==='object'&&Object.keys(p.ohFz).length?p.ohFz:null,fa=f.ohAw||{};
+ const oh=M.map((m,i)=>{if(aw&&m>=icFrom)return cents(+fa[m]||0);if(fz)return cents(+fz[m]||0);const ov=(f.oh||{})[m];if(p.ohBase==='manual')return i<nC?0:+ov||0;if(p.ohBase==='income')return cents(inc[i]*r);if(p.ohBase==='direct')return cents((dir[i]-ex.reduce((s,l)=>s+(L[l]?L[l][i]:0),0))*r);return 0});
  const tot=dir.map((x,i)=>cents(x+oh[i])),net=tot.map((x,i)=>cents(inc[i]-x));let b=+p.opening||0;const bal=net.map(x=>b=cents(b+x));
  const A=v=>cents(v.slice(0,nC).reduce((s,x)=>s+x,0)),F=v=>cents(v.slice(nC).reduce((s,x)=>s+x,0));
  const missing=M.slice(0,nC).filter(m=>!(a.tot||{})[m]),ties=tie(a.acc||{},a.tot||{},M.slice(0,nC).filter(m=>(a.tot||{})[m])).filter(t=>Math.abs(t.inc)>.005||Math.abs(t.net)>.005);
