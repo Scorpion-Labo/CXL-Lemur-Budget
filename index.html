@@ -45,7 +45,7 @@ tr.tt td,tr.tt td.name{font-weight:700;background:#f3f7f5}tr.tt.end td{border-bo
 .f.flt{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 12px}.ckl{display:inline-flex;gap:6px;align-items:center;font-weight:500}.ckl input{min-height:auto}
 /* Columns: the order of the columns and the ones that stay in view, chosen by each person */
 .fzrow{position:relative;z-index:5}details.fzm{position:relative}details.fzm>summary{display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-weight:600;background:#fff;border:1px solid #b9c8c1;border-radius:8px;min-height:38px;padding:5px 12px;list-style:none}details.fzm>summary::-webkit-details-marker{display:none}details.fzm>summary::after{content:'';border:5px solid transparent;border-top-color:currentColor;border-bottom-width:0;margin-left:2px}details.fzm[open]>summary{border-color:var(--g);color:var(--g)}
-.fzp{position:absolute;top:calc(100% + 4px);left:0;z-index:6;width:330px;max-width:86vw;overflow:auto;background:#fff;border:1px solid #9fb3a9;border-radius:10px;padding:10px 12px;box-shadow:0 6px 22px #0003}.fzp p{margin:0 0 6px}.colr{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:1px 0;border-top:1px solid #edf1ef}.colr .mv{display:inline-flex;gap:4px;align-items:center}.colr .mv button{min-height:25px;min-width:32px;padding:0 6px}.fzp>button{margin-top:8px}.fzo{color:var(--amb);font-weight:600}
+.fzp{position:absolute;top:calc(100% + 4px);left:0;z-index:6;width:330px;max-width:86vw;overflow:auto;background:#fff;border:1px solid #9fb3a9;border-radius:10px;padding:10px 12px;box-shadow:0 6px 22px #0003}.fzp.rt{left:auto;right:0}.fzp p{margin:0 0 6px}.colr{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:1px 0;border-top:1px solid #edf1ef}.colr .mv{display:inline-flex;gap:4px;align-items:center}.colr .mv button{min-height:25px;min-width:32px;padding:0 6px}.fzp>button{margin-top:8px}.fzo{color:var(--amb);font-weight:600}
 a{color:var(--g);font-weight:600}.tag{display:inline-block;border-radius:20px;padding:2px 10px;font-size:13px;font-weight:600;background:var(--gbg);color:var(--g)}.tag.w{background:var(--ambg);color:var(--amb)}
 .seg{display:flex;flex-wrap:wrap;gap:4px}.seg button{border-radius:20px;padding:4px 14px}.seg button.on{background:var(--g);color:#fff;border-color:var(--g)}
 .f{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.f label{display:grid;gap:3px;font-weight:600;font-size:13.5px;align-content:start}.f label input,.f label select{font-weight:400;width:100%}.ck label{display:inline-flex;gap:6px;align-items:center;margin:0 14px 6px 0;font-weight:500}.ck input{min-height:auto}
@@ -73,6 +73,12 @@ th.ye,td.ye{border-right:3px solid #e9a800!important}
 @media(max-width:700px){.qct .qch,.qct .qcr{grid-template-columns:minmax(0,1fr);gap:4px}.qct .qch span:last-child{display:none}}
 .syn{margin-top:16px;padding:12px 14px 10px;border:1px solid #9db8e6;border-left:5px solid #1f4f9c;border-radius:10px;background:#eaf1fc;max-width:1040px}.syn h3{margin:0 0 10px;font-size:15px;color:#173a73}.syn .synn{margin-top:10px;font-size:13px;color:#22324d}.syn .synn ul{margin:4px 0 0;padding-left:20px}.syn .synn li{margin:2px 0}.synl{margin:16px 0 -8px;font-size:14px}
 .fzr{display:grid;grid-template-columns:170px 150px 92px;gap:8px;align-items:center;margin:4px 0}.fzr input{width:100%}#f_icb{border-color:#c9b26a;border-left-color:#8a6d00;background:#fbf6e3}#f_icb h3{color:#5c4800}#f_icb .synn{color:#3d3520}@media(max-width:700px){.fzr{grid-template-columns:minmax(0,1fr) minmax(0,.8fr) 74px;gap:6px}}
+/* v0.9.1: forms: the boxes of a row sit on one line whatever the height of their labels; the project form uses the full width */
+.f label{grid-template-rows:1fr auto}.f label>input,.f label>select,.f label>output,.f label>textarea{align-self:end}
+.syn{max-width:none}.lnt{max-width:none!important}
+.f label:has(#f_incNote),.f label:has(#f_ohNote){grid-column:span 2}
+@media(max-width:700px){.f label:has(#f_incNote),.f label:has(#f_ohNote){grid-column:auto}}
+.mvg{display:inline-flex;gap:3px;margin-right:6px;vertical-align:middle}.mvg button{padding:0 6px;min-height:24px;line-height:1}
 .tag.nt{cursor:help;background:#fff2cc;color:#6b4e00;border:1px solid #e2b566}.tag.nt:focus-visible{outline:2px solid #e9a800}.tag.fwt{background:#e3ecfb;color:#1f4f9c}.fwv{color:#1f4f9c}
 button.fo::before{content:attr(data-s)}
 button.fo{margin-right:6px}
@@ -275,6 +281,6 @@ tr.sec td,tr.sec td.name{background:#f4f7f5;color:var(--hd);font-weight:700;text
 /* v0.6.6. The count of accounts with no line, beside Dashboard in the left menu */
 .bdg{display:inline-block;min-width:20px;margin-left:8px;padding:0 6px;border-radius:10px;background:#b4231a;color:#fff;font-size:12px;font-weight:700;line-height:20px;text-align:center}
 </style></head><body><div id="root"></div><div id="toast" role="status"></div><button id="up" type="button" aria-label="Back to the top of the page" title="Back to the top of the page">&#8593; Top</button>
-<script src="config.js?v=0.9.0"></script><script src="boot.js?v=0.9.0"></script>
-<script src="engine.js?v=0.9.0"></script><script src="db.js?v=0.9.0"></script><script src="app.js?v=0.9.0"></script><script src="cash.js?v=0.9.0"></script>
-<script src="pay.js?v=0.9.0"></script><script src="reports.js?v=0.9.0"></script><script src="board.js?v=0.9.0"></script><script src="sheet.js?v=0.9.0"></script></body></html>
+<script src="config.js?v=0.9.1"></script><script src="boot.js?v=0.9.1"></script>
+<script src="engine.js?v=0.9.1"></script><script src="db.js?v=0.9.1"></script><script src="app.js?v=0.9.1"></script><script src="cash.js?v=0.9.1"></script>
+<script src="pay.js?v=0.9.1"></script><script src="reports.js?v=0.9.1"></script><script src="board.js?v=0.9.1"></script><script src="sheet.js?v=0.9.1"></script></body></html>

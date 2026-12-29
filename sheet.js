@@ -188,6 +188,12 @@ doc.addEventListener('keydown',e=>{if(e.key!=='Escape'||!e.target.closest)return
 let opn=0;doc.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('details.fzm>summary'))opn=Date.now()},true);
 doc.addEventListener('toggle',e=>{const d=e.target;if(!d||!d.matches||!d.matches('details.fzm')||!d.open||Date.now()-opn>1500)return;opn=0;const p=d.querySelector('.fzp'),m=$('main');if(!p||!m||getComputedStyle(p).position==='fixed'||getComputedStyle(m).overflowY==='visible')return;const r=p.getBoundingClientRect(),mr=m.getBoundingClientRect(),by=Math.min(r.bottom-mr.bottom+12,d.getBoundingClientRect().top-mr.top-8);if(by>0)m.scrollTop+=by},true);
 
+/* the Columns box opens under its button; when that would put part of it past the right edge of the screen it lines up with the right side of the button instead. Checked on every open, also the open that a redraw keeps */
+const fzSide=d=>{const p=d&&d.querySelector('.fzp');if(!p||!d.open)return;p.classList.remove('rt');if(getComputedStyle(p).position==='fixed')return;const r=p.getBoundingClientRect(),b=d.getBoundingClientRect();if(r.right>doc.documentElement.clientWidth-8&&b.right-r.width>=8)p.classList.add('rt')};
+doc.addEventListener('toggle',e=>{const d=e.target;if(d&&d.matches&&d.matches('details.fzm'))fzSide(d)},true);
+new MutationObserver(()=>doc.querySelectorAll('details.fzm[open]').forEach(d=>{const p=d.querySelector('.fzp');if(p&&!p.dataset.fs){p.dataset.fs=1;fzSide(d)}})).observe(doc.documentElement,{childList:true,subtree:true});
+root.addEventListener('resize',()=>doc.querySelectorAll('details.fzm[open]').forEach(fzSide));
+
 root.Sheet={fit,reset,widths:()=>W,grid,num,busy:()=>busy,frozen,order,setOrder,resetCols};
 /* a page drawn before this file was read could not know the columns this person chose: it is drawn again */
 if($('main')){if(root.App&&root.App.draw&&Object.keys(PF).length&&doc.querySelector('table[data-fzk]')){root.App.draw.force=true;root.App.draw()}else fit()}
