@@ -33,9 +33,10 @@ function parseQBO(rows){
  const ms=cols.map(c=>c[1]).sort();
  return{title,months:ms,acc,tot,other,ties:tie(acc,tot,ms)}}
 /* v0.9.3: a QuickBooks transaction detail by account, for the whole organization, with a Class column. Only totals by class, account and month are kept: no name, no description, no transaction */
-function glMonth(v){if(v==null||v==='')return null;if(v instanceof Date){if(isNaN(v))return null;const t=new Date(v.getTime()+12*3600e3);return t.getUTCFullYear()+'-'+String(t.getUTCMonth()+1).padStart(2,'0')}if(typeof v==='number'){if(v<20000||v>80000)return null;const t=new Date(Math.round((v-25569)*864e5)+12*3600e3);return t.getUTCFullYear()+'-'+String(t.getUTCMonth()+1).padStart(2,'0')}const s=String(v).trim();let m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);if(m)return +m[1]>=1&&+m[1]<=12?m[3]+'-'+m[1].padStart(2,'0'):null;m=s.match(/^(\d{4})-(\d{2})-\d{2}/);return m&&+m[2]>=1&&+m[2]<=12?m[1]+'-'+m[2]:null}
-function parseGL(rows){rows=Array.isArray(rows)?rows:[];let h=-1,ix=null;
- for(let i=0;i<Math.min(rows.length,40)&&h<0;i++){const r=(rows[i]||[]).map(c=>c==null?'':String(c).trim().toLowerCase()),dd=r.findIndex(x=>x==='transaction date'||x==='date'),a=r.indexOf('amount');if(dd>=0&&a>=0){h=i;ix={d:dd,a,c:r.findIndex(x=>x==='class full name'||x==='class')}}}
+function glDay(v){if(v==null||v==='')return null;const iso=t=>t.getUTCFullYear()+'-'+String(t.getUTCMonth()+1).padStart(2,'0')+'-'+String(t.getUTCDate()).padStart(2,'0');if(v instanceof Date)return isNaN(v)?null:iso(new Date(v.getTime()+12*3600e3));if(typeof v==='number')return v<20000||v>80000?null:iso(new Date(Math.round((v-25569)*864e5)+12*3600e3));const s=String(v).trim();let m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);if(m)return +m[1]>=1&&+m[1]<=12&&+m[2]>=1&&+m[2]<=31?m[3]+'-'+m[1].padStart(2,'0')+'-'+m[2].padStart(2,'0'):null;m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);return m&&+m[2]>=1&&+m[2]<=12?m[1]+'-'+m[2]+'-'+m[3]:null}
+function glMonth(v){const x=glDay(v);return x?x.slice(0,7):null}
+function parseGL(rows,keep){rows=Array.isArray(rows)?rows:[];let h=-1,ix=null;const tx={},txt=(v,n)=>v==null?'':String(v).replace(/\s+/g,' ').trim().slice(0,n);
+ for(let i=0;i<Math.min(rows.length,40)&&h<0;i++){const r=(rows[i]||[]).map(c=>c==null?'':String(c).trim().toLowerCase()),dd=r.findIndex(x=>x==='transaction date'||x==='date'),a=r.indexOf('amount');if(dd>=0&&a>=0){h=i;ix={d:dd,a,c:r.findIndex(x=>x==='class full name'||x==='class'),t:r.findIndex(x=>x==='transaction type'||x==='type'),u:r.findIndex(x=>x==='num'||x==='no.'),n:r.indexOf('name'),m:r.findIndex(x=>x==='description'||x==='memo/description'||x==='memo')}}}
  if(h<0)return{error:'The columns "Transaction date" and "Amount" were not found. In QuickBooks run Transaction Detail by Account and export it to Excel.'};
  if(ix.c<0)return{error:'The file has no Class column. Add the column "Class full name" to the report in QuickBooks, then export it again.'};
  const title=rows.slice(0,h).flat().filter(v=>typeof v==='string'&&v.trim()).map(v=>v.trim()).join(' · ').slice(0,200),by={},none={n:0,v:0};let acct='',n=0,lo='',hi='',bad=0;
@@ -44,10 +45,11 @@ function parseGL(rows){rows=Array.isArray(rows)?rows:[];let h=-1,ix=null;
   const m=glMonth(dv),x=num(r[ix.a]);if(!m||!acct||x==null){bad++;continue}
   const q=acct.match(/^(\d{4,6})\b\s*(.*)$/),inc=!q&&/income|revenue/i.test(acct),k=q?q[1]:(inc?'4-':'')+acct.replace(/[~*/[\]`.]/g,' ').slice(0,80),c=r[ix.c]==null?'':String(r[ix.c]).trim().slice(0,160);
   n++;if(!lo||m<lo)lo=m;if(!hi||m>hi)hi=m;if(!c){none.n++;none.v=cents(none.v+x);continue}
-  const B=by[c]=by[c]||{},e=B[k]=B[k]||{n:q?q[2]:acct,m:{},...(inc?{i:1}:{})};e.m[m]=cents((e.m[m]||0)+x)}
+  const B=by[c]=by[c]||{},e=B[k]=B[k]||{n:q?q[2]:acct,m:{},...(inc?{i:1}:{})};e.m[m]=cents((e.m[m]||0)+x);
+  if(keep)(tx[c]=tx[c]||[]).push({d:glDay(dv),t:ix.t<0?'':txt(r[ix.t],30),u:ix.u<0?'':txt(r[ix.u],30),n:ix.n<0?'':txt(r[ix.n],80),m:ix.m<0?'':txt(r[ix.m],120),a:k,v:cents(x)})}
  if(!n)return{error:'No transaction was found in this file.'};
  const ms=[];for(let m=lo;m<=hi&&ms.length<240;m=ymAdd(m,1))ms.push(m);
- return{title,months:ms,by,n,none,bad}}
+ return{title,months:ms,by,n,none,bad,...(keep?{tx}:{})}}
 const isInc=(c,a)=>!!(a&&a.i)||/^4/.test(c);
 function tie(acc,tot,ms){return ms.map(m=>{let i=0,e=0;for(const c in acc){const x=acc[c].m[m]||0;isInc(c,acc[c])?i+=x:e+=x}const t=tot[m]||{};return{m,inc:t.inc==null?0:cents(i-t.inc),net:t.net==null?0:cents(i-e-t.net)}})}
 /* p = program, f = forecast, a = actuals, gm = shared account map */
