@@ -148,6 +148,9 @@ const flowOps=()=>{const m=md();if(!m)return[];const M=E.months(m.start,m.end),p
   if(p.flow)
   M.forEach((x,j)=>{if(x<=cl||x<=m.close||x>p.end||x<p.start)return;const inc=E.cents(mine.reduce((s,[pm,k])=>s+(+pm[x]||0)*k,0));if(E.cents((f.inc||{})[x])!==inc)set.push([['inc',x],inc]);
    if(cn){const v=E.cents(t[pot]&&t[pot].C?t[pot].C[j]:0);if(E.cents(((f.lines||{})[cn]||{})[x])!==v)set.push([['lines',cn,x],v])}});
+  /* v0.10.20: a project that runs beyond the cash flow. In those months its income is what the awards worked out from the Sentinel model give (no typed award holds months there); its cost lines from the model are kept in line for every month of the project */
+  if(p.flow&&p.end>m.end){const sen=aw.filter(a=>a.pot===pot&&a.sen).map(a=>[a.m||{},(+a.pr||0)*pbOf(a)]);if(sen.length)E.months(E.ymAdd(m.end,1),p.end).forEach(x=>{if(x<=cl)return;const inc=E.cents(sen.reduce((s,[pm,k])=>s+(+pm[x]||0)*k,0));if(E.cents((f.inc||{})[x])!==inc)set.push([['inc',x],inc])})}
+  if(i==='sentinel'&&root.Sen&&root.Sen.flowSets){let xs=[];try{xs=root.Sen.flowSets()}catch(e){}xs.forEach(z=>{if(!set.some(q=>q[0].join('|')===z[0].join('|')))set.push(z)})}
   if(set.length)ops.push({c:'forecast',id:i,set})}
  return ops};
 Object.assign(root.Cash,{persDoc,syncPay,flowOps});
